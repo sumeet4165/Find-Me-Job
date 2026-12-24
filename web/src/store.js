@@ -20,13 +20,20 @@ export async function api(path, body, method = body ? "POST" : "GET") {
       body: body ? JSON.stringify(body) : undefined,
     });
   const res = path.startsWith("/ai/")
-    ? await generateWithRetry(send)
+    ? await generateWithRetry(send, method)
     : await send();
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     if (res.status === 401 && token) {
       sessionStorage.removeItem("token");
       location.href = "/login";
+    }
+    if (path.startsWith("/ai/") && [502, 503, 504].includes(res.status)) {
+      throw Error(
+        res.status === 504
+          ? "The AI request timed out. Try again later or use local matches."
+          : "The AI service couldn't complete the request. Try again later or use local matches.",
+      );
     }
     throw Error(
       data?.message ||

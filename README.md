@@ -72,10 +72,23 @@ PostgreSQL 16 listens on localhost:55432. Hibernate manages users in portal. Com
 
 - Employers can save private drafts, publish a role and add a company logo. Enter comma-separated skills and numeric minimum and maximum annual salary for skill coverage and salary filters.
 - Job seekers can maintain multiple structured resumes, select a template, preview, download a PDF and revoke a public link. Anyone with a public link can view all resume details. On localhost the link works only where this installation is reachable.
-- Open AI tools to request coaching, writing help, skill gaps or recommendations. The profile score describes document quality. It is separate from the ten-field completion meter. Recommendations use up to 40 open listings. Structured AI responses use Gemini JSON schemas. The browser retries a 502, 503 or 504 once. The AI service limits each account to eight requests per minute.
+- Open AI tools to request coaching, writing help, skill gaps or recommendations. The profile score describes document quality. It is separate from the ten-field completion meter. Recommendations retrieve up to five listings from the full active catalog using local pgvector search. Structured AI responses use Gemini JSON schemas. The browser retries non-streamed AI requests once on 502, 503 or 504. The AI service limits each account to eight requests per minute.
 - The screening dashboard shows the exact percentage of posting skills found in the submitted skills list. A separate review list includes submitted or reviewing applications that mention every listed skill. It excludes postings with no required skills. This does not measure proficiency. Employers review evidence and decide status changes. No model automatically advances or rejects applicants.
 - Scheduling an interview records an instant in the timeline, posts an in-app alert and queues an email. Mailpit captures local messages. Calendar invites and external delivery are outside the local setup.
 
 ## Deployment and limits
 
 See [deployment and SMTP configuration](DEPLOYMENT.md). The selected installation is local only. Before public use, plan for schema migrations, email verification, Unicode PDF fonts, backup and privacy controls. The built-in PDF fonts have limited glyph coverage. Kafka event publication and database commits are separate operations, so delivery is not guaranteed if the broker fails.
+
+
+## Spring AI on a local Mac
+
+Use a Gemini key on an unbilled project only. Keep billing disabled. The app cannot verify external billing status. No paid fallback or local LLM server is configured. Free quota varies. Local limits are eight generation requests per user per minute, ten across the portal per minute and 150 per UTC day. A conversation turn can involve multiple provider calls. Redis counters count portal requests, not provider charges.
+
+- **AI tools → Job match recommendations** offers local search without Gemini. The Spring AI embedding implementation encodes job vocabulary and related concepts as 1,024 local features. PostgreSQL with pgvector stores job vectors in a separate ai-index volume. Company, deadline, salary, mode and city filters determine eligible openings. Optional Gemini explanations use the top five.
+- **Skill evidence** checks returned quotes against the supplied text. The gap analyzer selects relevant lines from uploaded experience. Keep personal details out of cloud requests. Redis caches validated reports for four hours by user, task, model, prompt and input.
+- **Career assistant** can query the signed-in seeker's job statuses, saved openings and active listings using read-only tools. Chat memory keeps up to eight messages per user and expires after seven days of inactivity. Clear history deletes the local conversation. Drafts and chat use authenticated NDJSON streams through the gateway.
+- The Kafka worker reconciles jobs every 90 seconds. Browser parsing triggers local indexing for uploaded resumes. Temporary skill text is held in Redis for up to three minutes and feature vectors for four hours. Kafka receives an opaque profile reference. These background operations do not invoke Gemini.
+- **Admin overview → AI usage** shows the local request budget, service counters, latency, non-streamed provider token reports and Kafka activity. Counters other than Redis quotas reset when the AI container restarts.
+
+See [the engineering checkpoint](SPRING_AI_CHECKPOINT.md) for build and test commands.

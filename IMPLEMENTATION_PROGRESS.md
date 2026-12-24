@@ -93,3 +93,5 @@ The demo informed the UI and features. Candidate percentages show exact skill ov
 - [x] Phases 11–12. Kafka consumed 18 job events and one private skill index event. Verified admin restrictions, local filters, cached feedback, three-role UI and upload and status regressions. Network test detected gateway buffering of stream events.
 
 - [x] Gateway and AI Maven package passed. Verified live structured feedback, Redis reuse and a seven-event synthetic cover letter stream over three network chunks.
+
+- [x] Verified live employer draft rendering, local matches and admin metrics. Coach UI tests simulate history writes. Added reduced-motion, Unicode and stream interruption coverage and documented the local setup.

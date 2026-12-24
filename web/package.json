@@ -1,0 +1,21 @@
+{
+  "name": "find-me-job",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "react-router-dom": "^7",
+    "@reduxjs/toolkit": "^2",
+    "react-redux": "^9",
+    "lucide-react": "^0.500.0"
+  },
+  "devDependencies": {
+    "vite": "^6",
+    "prettier": "^3"
+  }
+}

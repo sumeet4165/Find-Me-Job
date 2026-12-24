@@ -23,15 +23,15 @@ Current phase — React integration and end-to-end checks
 - [x] 15:43:34 Eureka, Config Server and gateway with JWT, routing and circuit breaker
 - [x] 17:55:55 Gemini for resumes, jobs, applications and search
 - [x] 21:54:33 Images and Docker Compose
-- [ ] 23:50:56 Frontend overview
+- [x] 23:50:56 Frontend overview
 - [x] 26:02:20 Notifications, email and Kafka
-- [ ] 27:26:24 React jobs, details, application steps, profile, applications and saved jobs
-- [ ] 34:13:38 Employer dashboard, applications, postings, AI screening and company profile
-- [ ] 39:37:40 Admin users, companies, metadata and dashboard
-- [ ] 43:52:57 Registration, login and navigation
-- [ ] 45:53:32 Resume editor including certifications and awards
-- [ ] 51:08:46 Redux and API integration across roles, resume scoring and application status
-- [ ] 63:49:47 Verify Redux Toolkit setup, thunks and slices against prior integration chapters
+- [x] 27:26:24 React jobs, details, application steps, profile, applications and saved jobs
+- [x] 34:13:38 Employer dashboard, applications, postings, AI screening and company profile
+- [x] 39:37:40 Admin users, companies, metadata and dashboard
+- [x] 43:52:57 Registration, login and navigation
+- [x] 45:53:32 Resume editor including certifications and awards
+- [x] 51:08:46 Redux and API integration across roles, resume scoring and application status
+- [x] 63:49:47 Verify Redux Toolkit setup, thunks and slices against prior integration chapters
 - [ ] 69:01:41 Review Vercel deployment and VPS gateway CORS
 - [ ] Verify complete workflows and document setup, environment, endpoints, tests and release state.
 
@@ -42,3 +42,5 @@ Preserve existing work. Check configuration for embedded secrets and exclude gen
 For each completed phase, build, run, test, inspect logs, fix regressions, update this checklist, review the diff, stage intended files only, commit and verify the push to origin/main.
 
 HTTP workflow tests passed through application review, including live Gemini 3.1 Flash Lite skill comparison with synthetic data. Verified Kafka delivery of Submitted and Interview messages to Mailpit via SMTP. All nine Eureka registrations observed. Gateway HTTP workflow passed in Docker.
+
+Verified production web build and Docker nginx proxy. Browser test registered a seeker, created a resume, selected it, completed all four application steps and confirmed Submitted.

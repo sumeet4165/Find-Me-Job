@@ -1,5 +1,9 @@
 name: findmejob
 services:
+  web:
+    build: ./web
+    ports: ["127.0.0.1:5173:80"]
+    depends_on: [gateway]
   postgres:
     image: postgres:16-alpine
     environment:

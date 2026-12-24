@@ -75,6 +75,16 @@ const icons = {
   Companies: Building2,
   "Job metadata": Tags,
 };
+const shortLabels = {
+  "Find jobs": "Jobs",
+  "Saved jobs": "Saved",
+  Applications: "Tracking",
+  Overview: "Home",
+  "AI screening": "AI",
+  "Job metadata": "Metadata",
+  Candidates: "Talent",
+  Applicants: "Inbox",
+};
 function App() {
   const { ready, user, error: message } = usePortal();
   const path = useLocation().pathname;
@@ -83,6 +93,19 @@ function App() {
     error("");
   }, [path]);
   const role = user?.role;
+  useEffect(() => {
+    const title =
+      links[role]?.[path] ||
+      {
+        "/": "Find jobs",
+        "/profile": "My profile",
+        "/signup": "Create account",
+        "/login": "Sign in",
+      }[path] ||
+      document.querySelector("main h1,main h2")?.textContent ||
+      "Careers";
+    document.title = title + " · FindMeJob";
+  }, [path, role, ready]);
   return (
     <>
       <header className={role === employer || role === admin ? "side" : ""}>
@@ -96,9 +119,10 @@ function App() {
           <div className="links">
             {Object.entries(links[role] || { "/": "Find jobs" }).map(
               ([p, l]) => (
-                <NavLink key={p} to={p}>
+                <NavLink key={p} to={p} aria-label={l}>
                   {React.createElement(icons[l])}
-                  {l}
+                  <span>{l}</span>
+                  <span className="short">{shortLabels[l] || l}</span>
                 </NavLink>
               ),
             )}
@@ -107,7 +131,12 @@ function App() {
             <>
               <span className="identity">{user.fullName}</span>
               <Alerts />
-              <Link className="avatar" to="/profile" title={user.fullName}>
+              <Link
+                className="avatar"
+                aria-label="My profile"
+                to="/profile"
+                title={user.fullName}
+              >
                 {user.profileImage ? (
                   <img src={user.profileImage} alt={user.fullName} />
                 ) : (

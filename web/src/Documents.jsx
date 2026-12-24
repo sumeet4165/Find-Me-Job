@@ -1,3 +1,4 @@
+import { notify } from "./notify";
 import React, { useRef, useState } from "react";
 import { FileText, UploadCloud, Download } from "lucide-react";
 import { refresh, run } from "./store";
@@ -27,6 +28,7 @@ async function documentRequest(path, options = {}) {
 export function UploadResume({ onUploaded }) {
   const picker = useRef(),
     [busy, setBusy] = useState(false);
+  const [drag, hover] = useState(false);
   async function upload(file) {
     if (!file) return;
     if (!/\.(pdf|docx)$/i.test(file.name) || !file.size || file.size > 5242880)
@@ -44,12 +46,32 @@ export function UploadResume({ onUploaded }) {
       const item = await response.json();
       await refresh();
       onUploaded?.(item);
+      notify("Resume uploaded");
     } finally {
       setBusy(false);
     }
   }
   return (
-    <div className="row uploadBox">
+    <div
+      className={"row uploadBox " + (drag ? "over" : "")}
+      onDragOver={(e) => {
+        e.preventDefault();
+        hover(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) hover(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        hover(false);
+        const files = e.dataTransfer.files;
+        if (!busy)
+          run(async () => {
+            if (files.length !== 1) throw Error("Drop one resume at a time.");
+            await upload(files[0]);
+          });
+      }}
+    >
       <input
         aria-label="Choose a resume file"
         hidden
@@ -71,7 +93,16 @@ export function UploadResume({ onUploaded }) {
         <UploadCloud />
         {busy ? "Uploading…" : "Upload resume"}
       </button>
-      <p>PDF or DOCX · Up to 5 MB</p>
+      <p>
+        {drag ? (
+          "Drop your resume here"
+        ) : (
+          <>
+            <span className="dropHint">or drop a file here · </span>PDF or DOCX
+            · Up to 5 MB
+          </>
+        )}
+      </p>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { notify } from "./notify";
 import { generateWithRetry } from "./retry";
 import {
   configureStore,
@@ -91,6 +92,13 @@ export async function run(action) {
 export async function save(path, data, method) {
   const item = await api(path, data, method);
   await refresh();
+  if (path.endsWith("/default")) notify("Default resume updated");
+  else if (path.endsWith("/Withdrawn")) notify("Application withdrawn");
+  else if (path.startsWith("/admin/users/")) notify("Account status updated");
+  else if (path.endsWith("/alerts/read"))
+    notify("Notifications marked as read");
+  else if (method === "DELETE" && !path.startsWith("/saved/"))
+    notify(path.startsWith("/resumes/") ? "Resume deleted" : "Entry deleted");
   return item;
 }
 run(refresh);

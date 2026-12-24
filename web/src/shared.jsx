@@ -1,5 +1,5 @@
 import { Suggest } from "./Suggest";
-import { notify } from "./Feedback";
+import { notify } from "./notify";
 import { Eye, EyeOff } from "lucide-react";
 import React from "react";
 import { useState } from "react";

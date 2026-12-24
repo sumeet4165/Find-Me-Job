@@ -12,7 +12,11 @@ import {
   terminal,
 } from "./insights";
 import { Bell, ArrowUpRight } from "lucide-react";
-const date = (v) => new Date(v).toLocaleString();
+const date = (v) =>
+  new Date(v).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 export function Alerts() {
   const { user, alerts = [] } = usePortal();
   const [open, toggle] = useState(false),
@@ -341,6 +345,8 @@ export function Applications({ directory = false }) {
       </h1>
       <div className="row">
         <input
+          type="search"
+          aria-label="Search applications"
           placeholder="Search applications"
           value={q}
           onChange={(e) => set(e.target.value)}
@@ -377,7 +383,13 @@ export function Applications({ directory = false }) {
         <Table apps={list} />
       ) : (
         <>
-          {!list.length && <p>No applications yet.</p>}
+          {!list.length && (
+            <p>
+              {q || filter
+                ? "No applications match these filters."
+                : "No applications yet."}
+            </p>
+          )}
           {list.map((a) => (
             <article className="panel stack" key={a.id}>
               <div className="row spread">
@@ -389,10 +401,13 @@ export function Applications({ directory = false }) {
               <p>
                 {a.data.company} · {date(a.created)}
               </p>
-              <progress
-                max="5"
-                value={Math.min(statuses.indexOf(a.data.status) + 1, 5)}
-              />
+              {!["Rejected", "Withdrawn"].includes(a.data.status) && (
+                <progress
+                  aria-label="Application progress"
+                  max="5"
+                  value={Math.min(statuses.indexOf(a.data.status) + 1, 5)}
+                />
+              )}
               <details>
                 <summary>View status history</summary>
                 <Timeline item={a} />

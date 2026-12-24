@@ -9,9 +9,9 @@
 <circle fill="#ffcf78" cx="593" cy="114" r="67"/>
 <path fill="#fffdf0" opacity=".8" d="M301 96q12-10 35-8 17-35 51-6 19-5 36 14ZM677 54q9-11 28-10 23-32 54-3 13-5 41 13ZM459 134q26-19 50-12 20-15 44 4l55 8Z"/>
 <path fill="#a6d6c9" d="M0 227L258 115l61 26 45-14 122 49 65-24 41 9 95-55 79 29 34-12v217H0Z"/>
-<path fill="#75bbac" d="M167 270l192-97 50 10 44-19 132 43 129-77 86-18v228H167Z"/>
-<path fill="#45978d" d="M240 340V226l127-26 136 47 121-42 96-33 80-52v220Z"/>
-<g fill="#28786f"><path d="M290 340l280-72 230-108v180Z"/><use href="#wood" transform="translate(672 194) scale(.47) rotate(-18)"/><use href="#wood" transform="translate(715 157) scale(.65)"/><use href="#wood" transform="translate(750 114)"/></g>
+<path fill="#75bbac" d="M0 340L359 173l50 10 44-19 132 43 129-77 86-18v228H167Z"/>
+<path fill="#45978d" d="M0 340L367 200l136 47 121-42 96-33 80-52v220Z"/>
+<g fill="#28786f"><path d="M0 340L570 268l230-108v180Z"/><use href="#wood" transform="translate(672 194) scale(.47) rotate(-18)"/><use href="#wood" transform="translate(715 157) scale(.65)"/><use href="#wood" transform="translate(750 114)"/></g>
 <g fill="#135950"><path d="M394 340q265-13 406-116v116Z"/><use href="#wood" transform="translate(579 275) scale(.55)"/><use href="#wood" transform="translate(624 237) scale(.82)"/><use href="#wood" transform="translate(687 185) scale(1.4)"/></g>
 <path fill="url(#mist)" d="M0 0h800v340H0z"/>
 <g fill="none" stroke="#215c51" stroke-width="2" stroke-linecap="round"><path d="M633 60q8 0 11 7 3-10 11-12M662 78q6-1 9 4 3-6 8-7M705 98q6 0 8 4 2-5 7-6"/></g>

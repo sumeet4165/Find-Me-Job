@@ -1,3 +1,4 @@
+import { notify } from "./notify";
 import React from "react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -45,6 +46,15 @@ function Company() {
 function ManageJobs() {
   const { companies, mine: jobs, user, metadata } = usePortal();
   const company = companies.find((c) => c.owner === user.id);
+  const [query, search] = useState("");
+  const rows = jobs.filter(
+    (j) =>
+      j.owner === user.id &&
+      [j.data.title, j.data.location, j.data.status]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.toLowerCase().trim()),
+  );
   const [job, edit] = useState(null);
   if (!company)
     return (
@@ -62,6 +72,7 @@ function ManageJobs() {
       { ...data, status },
       job.id ? "PUT" : "POST",
     );
+    if (status === "Draft") notify("Draft saved");
     edit(null);
   }
   if (job)
@@ -143,7 +154,7 @@ function ManageJobs() {
           <React.Fragment key={k}>
             <Field
               area
-              label={k}
+              label={k[0].toUpperCase() + k.slice(1)}
               value={data[k]}
               onChange={(v) => set({ ...data, [k]: v })}
             />
@@ -193,22 +204,66 @@ function ManageJobs() {
           Create job
         </button>
       </div>
-      {jobs
-        .filter((j) => j.owner === user.id)
-        .map((j) => (
-          <div key={j.id} className="panel row spread">
+      <DirectorySearch
+        query={query}
+        search={search}
+        total={rows.length}
+        label="jobs"
+      />
+      {rows.map((j) => (
+        <div key={j.id} className="panel row spread">
+          <div>
             <b>{j.data.title}</b>
-            {j.data.status}
-            <button className="soft" onClick={() => edit(j)}>
-              Edit
-            </button>
+            <p>
+              {[j.data.location, j.data.mode, j.data.type]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
           </div>
-        ))}
+          <span className="pill" data-stage={j.data.status}>
+            {j.data.status}
+          </span>
+          <button className="soft" onClick={() => edit(j)}>
+            Edit
+          </button>
+        </div>
+      ))}
     </>
+  );
+}
+function DirectorySearch({ query, search, total, label }) {
+  return (
+    <div className="row directory">
+      <input
+        type="search"
+        aria-label={"Search " + label}
+        placeholder={"Search " + label}
+        value={query}
+        onChange={(e) => search(e.target.value)}
+      />
+      <span role="status">
+        {total} {total === 1 ? "result" : "results"}
+      </span>
+    </div>
   );
 }
 function Admin({ kind }) {
   const state = usePortal();
+  const [query, search] = useState("");
+  const rows = state[kind].filter((x) =>
+    [
+      x.fullName,
+      x.email,
+      x.status,
+      roleNames[x.role],
+      x.data?.name,
+      x.data?.type,
+      x.data?.location,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
   const [data, set] = useState({ type: "category" });
   return (
     <>
@@ -231,12 +286,21 @@ function Admin({ kind }) {
           />
         </Form>
       )}
-      {state[kind].map((x) => (
+      <DirectorySearch
+        label={kind}
+        query={query}
+        search={search}
+        total={rows.length}
+      />
+      {rows.map((x) => (
         <div key={x.id} className="row spread panel">
-          <b>{x.fullName || x.data.name}</b>
+          <div>
+            <b>{x.fullName || x.data?.name}</b>
+            <p>{x.email || x.data?.location}</p>
+          </div>
           {kind === "users" ? (
             <>
-              {x.email} {roleNames[x.role]}
+              <span className="pill">{roleNames[x.role]}</span>
               {x.id !== state.user.id && (
                 <Field
                   label="Status"
@@ -262,9 +326,10 @@ function Admin({ kind }) {
             </button>
           ) : (
             <>
-              {x.data.type}
+              <span className="pill">{x.data.type}</span>
               <button
                 onClick={() =>
+                  confirm("Delete " + x.data.name + "?") &&
                   run(() => save("/metadata/" + x.id, null, "DELETE"))
                 }
               >

@@ -26,3 +26,7 @@ node tests/funnel.mjs
 ```
 
 Run `API=http://127.0.0.1:5173/api node tests/documents.mjs` on a disposable local stack to check resume uploads, download permissions, validation and application copies. This creates test accounts.
+
+### Responsive portal smoke test
+
+With Chrome installed, the local Docker stack running, the web dependencies installed and the demo accounts seeded, run `node web/ui.test.mjs` from the repository root. The test reads the local demo credentials, signs into each role and checks 16 pages across seven widths. It exercises search, filters, location suggestions and application review. It needs an unapplied opening on the first results page and a resume. Opening job details increments views. No application is submitted. Optional screenshots can contain account details, so use a private directory outside Git for `SHOTS`.

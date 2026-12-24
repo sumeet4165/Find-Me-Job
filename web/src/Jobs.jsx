@@ -1,5 +1,5 @@
 import { Suggest } from "./Suggest";
-import { notify } from "./Feedback";
+import { notify } from "./notify";
 import {
   SlidersHorizontal,
   Clock3,
@@ -7,7 +7,6 @@ import {
   Sparkles,
   X,
   Wallet,
-  ArrowDownUp,
 } from "lucide-react";
 import React from "react";
 import { useState } from "react";
@@ -15,7 +14,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   Bookmark,
   MapPin,
-  Search,
   ArrowUpRight,
   ArrowRight,
   BriefcaseBusiness,
@@ -302,7 +300,10 @@ function Jobs({ savedOnly }) {
             <button
               className="mobileFilter soft"
               aria-expanded={filters}
-              onClick={() => show(!filters)}
+              onClick={() => {
+                show(!filters);
+                requestAnimationFrame(jump);
+              }}
             >
               <SlidersHorizontal />
               Filters

@@ -1,9 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { CircleCheck, X, TriangleAlert } from "lucide-react";
 import { error } from "./store";
-export function notify(message) {
-  window.dispatchEvent(new CustomEvent("portal-feedback", { detail: message }));
-}
 export function Feedback({ message }) {
   const [notice, set] = useState(null);
   useEffect(() => {

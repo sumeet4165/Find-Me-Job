@@ -1,3 +1,4 @@
+import { streamText } from "./stream";
 import { Suggest } from "./Suggest";
 import { notify } from "./notify";
 import { Eye, EyeOff } from "lucide-react";
@@ -140,11 +141,24 @@ function AI({ task, input, set, children, cv }) {
       disabled={busy || (cv?.fileName && !cv.parsed)}
       onClick={() => {
         pending(true);
-        run(async () =>
-          set(
-            (await api("/ai/" + task, { input: JSON.stringify(input) })).text,
-          ),
-        ).finally(() => pending(false));
+        run(async () => {
+          if (
+            [
+              "cover",
+              "tips",
+              "resume",
+              "job",
+              "requirements",
+              "responsibilities",
+              "benefits",
+            ].includes(task)
+          ) {
+            await streamText(task, JSON.stringify(input), set);
+          } else
+            await set(
+              (await api("/ai/" + task, { input: JSON.stringify(input) })).text,
+            );
+        }).finally(() => pending(false));
       }}
     >
       <Sparkles />

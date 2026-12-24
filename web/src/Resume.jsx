@@ -1,3 +1,4 @@
+import { Coach } from "./Coach";
 import { Suggest } from "./Suggest";
 import { FileInfo } from "./FileInfo";
 import { UploadResume, Document } from "./Documents";
@@ -388,12 +389,18 @@ export function Tools() {
     set(null);
     select(params.get("cv") || "");
   }, [params]);
+  if (task === "coach") return <Coach />;
   if (!Object.hasOwn(tasks, task))
     return (
       <>
         <h1>AI-powered tools</h1>
         <p>Choose a tool to work with your resume and active openings.</p>
         <div className="tools">
+          <Link className="panel stack" to="/tools?task=coach">
+            <Sparkles />
+            <h2>Career assistant</h2>
+            <span>Ask about openings and applications →</span>
+          </Link>
           {Object.entries(tasks).map(([k, [name, Icon]]) => (
             <Link key={k} className="panel stack" to={"/tools?task=" + k}>
               <Icon />

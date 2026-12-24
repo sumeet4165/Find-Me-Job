@@ -24,11 +24,11 @@ import tools.jackson.databind.JsonNode;
 class Assistant {
     static final JsonMapper JSON=new JsonMapper();
     private final Session session;
-    private final ChatClient chat;
+    final ChatClient chat;
     private final Budget budget;
-    private final String model;
+    final String model;
     private final Client provider;
-    private final Catalog catalog;
+    final Catalog catalog;
 
     Assistant(Session session, Catalog catalog, Budget budget, @Value("${GEMINI_API_KEY:}") String key,
               @Value("${GEMINI_MODEL:gemini-3.1-flash-lite}") String model){

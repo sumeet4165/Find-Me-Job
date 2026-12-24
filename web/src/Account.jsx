@@ -1,3 +1,4 @@
+import { Upload } from "./shared";
 import React from "react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -74,13 +75,17 @@ function Profile() {
         }}
       >
         <p>{user.email}</p>
+        <Upload
+          label="Profile photo"
+          value={data.profileImage}
+          set={(profileImage) => set({ ...data, profileImage })}
+        />
         <Fields
           data={data}
           set={set}
           fields={{
             fullName: ["Full name", "text", true],
             phone: "Phone",
-            profileImage: "Profile image URL",
           }}
         />
       </Form>

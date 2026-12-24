@@ -53,3 +53,5 @@ The startup script completed on this Mac with an existing Docker volume. The Rea
 - [x] Publishing API and profile images tested with tests/publishing.mjs and tests/apply.mjs on an isolated database.
 
 - [x] Verified structured resumes, public link revocation, private notes, employer evidence, interview times, alerts and withdrawal with tests/workflow.mjs.
+
+- [x] All eight live coaching and job drafting actions passed tests/coach.mjs. Frontend build and search.test.mjs passed. Added image uploads, draft controls, filters, pay slider, sort, sharing and structured skill gaps.

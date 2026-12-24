@@ -37,8 +37,10 @@ export async function api(path, body, method = body ? "POST" : "GET") {
 }
 const load = createAsyncThunk("portal/load", async () => {
   const user = sessionStorage.token ? await api("/users/me") : null;
-  const paths = ["jobs", "companies", "metadata"];
-  if (user) paths.push("applications");
+  const paths = ["jobs", "companies", "metadata", "applications/counts"];
+  if (user) paths.push("applications", "applications/alerts");
+  if (user?.role === "ROLE_EMPLOYER")
+    paths.push("jobs/mine", "applications/reviews");
   if (user?.role === "ROLE_JOB_SEEKER") paths.push("resumes", "saved");
   if (user?.role === "ROLE_ADMIN") paths.push("admin/users");
   return {

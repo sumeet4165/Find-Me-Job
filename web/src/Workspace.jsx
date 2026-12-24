@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { usePortal, save, run } from "./store";
 import { admin, roleNames, modes, Field, Fields, Form, AI } from "./shared";
-import { Jobs } from "./Jobs";
+import { Upload } from "./shared";
 
 function Dashboard() {
   const { user, applications, jobs, users, companies } = usePortal();
@@ -60,6 +60,11 @@ function Company() {
         go("/jobs");
       }}
     >
+      <Upload
+        label="Company logo"
+        value={data.logo}
+        set={(logo) => set({ ...data, logo })}
+      />
       <Fields
         data={data}
         set={set}
@@ -75,7 +80,7 @@ function Company() {
   );
 }
 function ManageJobs() {
-  const { companies, jobs, user, metadata } = usePortal();
+  const { companies, mine: jobs, user, metadata } = usePortal();
   const company = companies.find((c) => c.owner === user.id);
   const [job, edit] = useState(null);
   if (!company)
@@ -88,19 +93,42 @@ function ManageJobs() {
     return <p>Company suspended. Contact the administrator.</p>;
   const data = job?.data,
     set = (data) => edit({ ...job, data });
+  async function publish(status) {
+    await save(
+      job.id ? "/jobs/" + job.id : "/jobs",
+      { ...data, status },
+      job.id ? "PUT" : "POST",
+    );
+    edit(null);
+  }
   if (job)
     return (
       <Form
         title={job.id ? "Edit job" : "Post a role"}
-        submit={async () => {
-          await save(
-            job.id ? "/jobs/" + job.id : "/jobs",
-            data,
-            job.id ? "PUT" : "POST",
-          );
-          edit(null);
-        }}
+        action={data.status === "Closed" ? "Close posting" : "Publish now"}
+        submit={() => publish(data.status === "Closed" ? "Closed" : "Open")}
       >
+        <div className="insight">
+          <b>Completion checklist</b>
+          <div className="row">
+            {[
+              "title",
+              "description",
+              "category",
+              "type",
+              "mode",
+              "level",
+              "location",
+              "salaryMin",
+            ].map((k) => (
+              <span key={k}>
+                {data[k] ? "✓" : "○"} {k}
+              </span>
+            ))}
+          </div>
+          Use a clear title and separate essential skills from optional
+          benefits. Check AI drafts before publishing.
+        </div>
         <Fields
           data={data}
           set={set}
@@ -113,13 +141,18 @@ function ManageJobs() {
               "Employment",
               ["Full time", "Part time", "Contract", "Internship"],
             ],
-            level: "Experience level",
+            level: [
+              "Experience level",
+              ["", "Entry", "Junior", "Mid", "Senior", "Lead", "Executive"],
+            ],
             skills: "Skills",
             tags: "Tags",
-            salary: "Salary range",
+            salaryMin: ["Minimum annual salary", "number"],
+            salaryMax: ["Maximum annual salary", "number"],
+            salary: "Salary display and currency",
             openings: ["Openings", "number"],
             deadline: ["Deadline", "date"],
-            status: ["Status", ["Open", "Closed"]],
+            status: ["Status", ["Open", "Closed", "Draft"]],
           }}
         />
         {["category", "skills", "tags"].map((k) => (
@@ -143,6 +176,35 @@ function ManageJobs() {
           data={data}
           set={set}
         />
+        {["requirements", "responsibilities", "benefits"].map((k) => (
+          <React.Fragment key={k}>
+            <Field
+              area
+              label={k}
+              value={data[k]}
+              onChange={(v) => set({ ...data, [k]: v })}
+            />
+            <AI
+              input={{
+                title: data.title,
+                level: data.level,
+                skills: data.skills,
+              }}
+              task={k}
+              set={(v) => set({ ...data, [k]: v })}
+            >
+              Draft {k} from title
+            </AI>
+          </React.Fragment>
+        ))}
+        <button
+          type="button"
+          className="soft"
+          disabled={!data.title?.trim()}
+          onClick={() => run(() => publish("Draft"))}
+        >
+          Save as draft
+        </button>
         <button type="button" className="soft" onClick={() => edit(null)}>
           Cancel
         </button>

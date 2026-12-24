@@ -108,3 +108,62 @@ function AI({ task, input, set, children }) {
 }
 
 export { seeker, employer, admin, roleNames, modes, Field, Fields, Form, AI };
+
+export function Upload({ value, set, label }) {
+  return (
+    <div className="row">
+      {value && <img className="mark" src={value} alt={label} />}
+      <label>
+        {label}
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          onChange={(e) => {
+            const f = e.target.files[0];
+            if (!f) return;
+            run(async () => {
+              if (f.size > 8000000) throw Error("Select an image under 8 MB");
+              const img = await createImageBitmap(f),
+                canvas = document.createElement("canvas"),
+                side = Math.min(img.width, img.height);
+              canvas.width = canvas.height = 240;
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = "white";
+              ctx.fillRect(0, 0, 240, 240);
+              ctx.drawImage(
+                img,
+                (img.width - side) / 2,
+                (img.height - side) / 2,
+                side,
+                side,
+                0,
+                0,
+                240,
+                240,
+              );
+              img.close();
+              set(canvas.toDataURL("image/jpeg", 0.85));
+            });
+          }}
+        />
+      </label>
+      {value && (
+        <button type="button" className="quiet" onClick={() => set("")}>
+          Remove
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function Output({ values }) {
+  return (
+    <ul>
+      {(Array.isArray(values) ? values : []).map((v, i) => (
+        <li key={i}>
+          {typeof v === "string" ? v : Object.values(v || {}).join(" · ")}
+        </li>
+      ))}
+    </ul>
+  );
+}

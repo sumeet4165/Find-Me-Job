@@ -69,7 +69,11 @@ function App() {
           {user ? (
             <>
               <Link className="avatar" to="/profile" title={user.fullName}>
-                {user.fullName[0]}
+                {user.profileImage ? (
+                  <img src={user.profileImage} alt={user.fullName} />
+                ) : (
+                  user.fullName[0]
+                )}
               </Link>
               <button
                 className="icon"

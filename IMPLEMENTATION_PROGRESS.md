@@ -101,3 +101,5 @@ The demo informed the UI and features. Candidate percentages show exact skill ov
 - [x] Verified responsive layouts and draft editing in Chrome across three roles. Production build and live synthetic Gemini draft passed.
 
 - [x] Seven AI tests passed. Live portal returned all three quick lookups without provider attempts and one synthetic advice request followed by a cache hit.
+
+- [x] Chrome checked four laptop heights and mobile width, retry and clear. Web build, three-role flows, streaming, local search and dashboard tests passed. Upload AI and status writes simulated.

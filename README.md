@@ -92,3 +92,5 @@ Use a Gemini key on an unbilled project only. Keep billing disabled. The app can
 - **Admin overview → AI usage** shows the local request budget, service counters, latency, non-streamed provider token reports and Kafka activity. Counters other than Redis quotas reset when the AI container restarts.
 
 See [the engineering checkpoint](SPRING_AI_CHECKPOINT.md) for build and test commands.
+
+[Spring AI walkthrough and 12 hands-on checks](SPRING_AI_WALKTHROUGH.md)

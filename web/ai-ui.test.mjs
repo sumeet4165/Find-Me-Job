@@ -70,7 +70,8 @@ try {
       await page.locator(".listing").first().waitFor();
       assert((await page.locator(".listing").count()) <= 5);
       // Isolate history writes from a real account, even when its conversation is empty.
-      let clears = 0;
+      let clears = 0,
+        attempts = 0;
       await page.route("**/api/ai/history", (r) => {
         if (r.request().method() === "DELETE") clears++;
         return r.fulfill({ json: [] });
@@ -79,22 +80,49 @@ try {
         r.fulfill({
           contentType: "application/x-ndjson",
           body:
-            [
-              { state: "working" },
-              { delta: "Sample " },
-              { delta: "opening" },
-              { state: "done" },
-            ]
-              .map((x) => JSON.stringify(x))
-              .join("\n") + "\n",
+            ++attempts === 1
+              ? JSON.stringify({ error: "Gemini timed out." }) + "\n"
+              : [
+                  { state: "working" },
+                  { delta: "Sample " },
+                  { delta: "opening" },
+                  { state: "done" },
+                ]
+                  .map((x) => JSON.stringify(x))
+                  .join("\n") + "\n",
         }),
       );
       await page.goto(base + "/tools?task=coach");
       await page.getByText("Show my saved jobs", { exact: true }).click();
-      await page.getByRole("button", { name: "Send to Gemini" }).click();
+      await page.getByRole("button", { name: "Send", exact: true }).click();
+      await page.getByRole("alert").waitFor();
+      assert.equal(
+        await page.getByLabel("Message").inputValue(),
+        "Show my saved jobs",
+      );
+      await page.getByRole("button", { name: "Retry" }).click();
       await page.getByText("Sample opening", { exact: true }).waitFor();
       await page.getByRole("button", { name: "Clear history" }).click();
-      await page.getByText("Show my saved jobs", { exact: true }).waitFor();
+      await page.getByText("What would you like to explore?").waitFor();
+      for (const [width, height] of [
+        [1024, 640],
+        [1280, 720],
+        [1366, 768],
+        [1440, 780],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() =>
+          window.scrollTo({ top: 0, behavior: "instant" }),
+        );
+        const pane = await page.locator(".chatPane").boundingBox();
+        console.log(width, height, pane.y + pane.height);
+        assert(pane.y + pane.height <= height + 1);
+        assert(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth,
+          ),
+        );
+      }
       assert.equal(clears, 1);
       console.log(
         "Live local retrieval and simulated coach send, render and clear passed",

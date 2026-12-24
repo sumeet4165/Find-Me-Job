@@ -1,4 +1,4 @@
-export async function streamText(task, input, update, signal) {
+export async function streamText(task, input, update, signal, options = {}) {
   const r = await fetch(
     (import.meta.env?.VITE_API_URL || "/api") + "/ai/stream/" + task,
     {
@@ -8,13 +8,13 @@ export async function streamText(task, input, update, signal) {
         "Content-Type": "application/json",
         Authorization: "Bearer " + sessionStorage.token,
       },
-      body: JSON.stringify({ input }),
+      body: JSON.stringify({ input, localOnly: options.localOnly }),
     },
   );
   if (!r.ok)
     throw Error(
       r.status === 429
-        ? "Free quota reached. Try again later or use local matches."
+        ? "Request limit reached. Try again later or use local matches."
         : "Could not start generation. Try again later.",
     );
   const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -37,6 +37,7 @@ export async function streamText(task, input, update, signal) {
       for (const row of rows) {
         if (!row.trim()) continue;
         const event = JSON.parse(row);
+        if (event.source) options.source?.(event.source);
         if (event.error) throw Error(event.error);
         if (event.delta) {
           const points =

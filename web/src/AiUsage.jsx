@@ -48,6 +48,7 @@ export function AiUsage() {
           <div className="stats">
             {Object.entries({
               "Tool requests": data.requests,
+              "Gemini attempts": data.provider,
               "Cache hits": data.cached,
               "Average time": data.averageMs + " ms",
               Failures: data.failures,

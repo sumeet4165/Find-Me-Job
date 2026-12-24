@@ -1,3 +1,5 @@
+import { FileInfo } from "./FileInfo";
+import { notify } from "./notify";
 import { Document } from "./Documents";
 import React, { useState, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -91,29 +93,37 @@ function Timeline({ item }) {
   return (
     <section className="stack">
       <h2>Status history</h2>
-      {(d.history || [{ status: d.status, at: item.created }]).map((h, i) => (
-        <div key={i} className="event">
-          <b>{h.status}</b>
-          <p>{date(h.at)}</p>
-          {h.interview && <p>Interview · {date(h.interview)}</p>}
-        </div>
-      ))}
+      {(d.history || [{ status: d.status, at: item.created }])
+        .filter(
+          (h, i, all) =>
+            !i ||
+            h.status !== all[i - 1].status ||
+            h.interview !== all[i - 1].interview,
+        )
+        .map((h, i) => (
+          <div key={i} className="event">
+            <b>{h.status}</b>
+            <p>{date(h.at)}</p>
+            {h.interview && <p>Interview · {date(h.interview)}</p>}
+          </div>
+        ))}
     </section>
   );
 }
 function Review({ item }) {
-  const { jobs, reviews } = usePortal(),
+  const { jobs, mine = [], reviews } = usePortal(),
     d = item.data,
     path = "/applications/" + item.id;
   const [notes, set] = useState([]),
     [note, write] = useState(""),
-    [status, change] = useState("Reviewing"),
+    [status, change] = useState(""),
+    [busy, wait] = useState(false),
     [time, schedule] = useState("");
   const read = async () => set(await api(path + "/notes"));
   useEffect(() => {
     run(read);
   }, [path]);
-  const job = jobs.find((j) => j.id === d.jobId)?.data;
+  const job = [...mine, ...jobs].find((j) => j.id === d.jobId)?.data;
   const summary = reviews.find((r) => r.owner === item.id)?.data.summary;
   return (
     <>
@@ -165,15 +175,27 @@ function Review({ item }) {
         <aside className="stack">
           <section className="panel stack">
             <small>Current status</small>
-            <h2>{d.status}</h2>
+            <h2 aria-live="polite">{d.status}</h2>
+            {d.interview && <p>{date(d.interview)}</p>}
             {!terminal(d.status) && (
               <>
                 <Field
                   label="New status"
-                  options={statuses.slice(1, -1)}
-                  value={status}
+                  options={[
+                    "Choose a status",
+                    ...statuses
+                      .slice(1, -1)
+                      .filter((s) => s !== d.status || s === "Interview"),
+                  ]}
+                  value={status || "Choose a status"}
                   onChange={change}
                 />
+                {status === "Shortlisted" && (
+                  <p>
+                    Confirm to notify the candidate. Choose Interview to
+                    schedule a time.
+                  </p>
+                )}
                 {status === "Interview" && (
                   <Field
                     type="datetime-local"
@@ -183,26 +205,58 @@ function Review({ item }) {
                   />
                 )}
                 <button
-                  disabled={status === "Interview" && !time}
+                  disabled={
+                    busy ||
+                    !statuses.includes(status) ||
+                    (status === "Interview" && !time)
+                  }
                   onClick={() =>
                     run(async () => {
-                      await save(
-                        path + "/" + status,
-                        {
-                          note,
-                          interview:
-                            status === "Interview"
-                              ? new Date(time).toISOString()
-                              : "",
-                        },
-                        "PUT",
-                      );
-                      write("");
-                      await read();
+                      if (status === "Interview") {
+                        const next = new Date(time);
+                        if (!(next > Date.now()))
+                          throw Error("Choose a future interview time.");
+                        if (next.getTime() === Date.parse(d.interview))
+                          throw Error(
+                            "This interview is already scheduled at that time.",
+                          );
+                      }
+                      wait(true);
+                      try {
+                        await save(
+                          path + "/" + status,
+                          {
+                            note,
+                            interview:
+                              status === "Interview"
+                                ? new Date(time).toISOString()
+                                : "",
+                          },
+                          "PUT",
+                        );
+                        notify(
+                          status === "Interview"
+                            ? "Interview scheduled · " + date(time)
+                            : "Status updated to " + status,
+                        );
+                        change("");
+                        schedule("");
+                        write("");
+                        await read();
+                      } finally {
+                        wait(false);
+                      }
                     })
                   }
                 >
-                  Update status {note ? "with note" : ""}
+                  {busy
+                    ? "Saving…"
+                    : status === "Interview"
+                      ? "Schedule interview"
+                      : status === "Shortlisted"
+                        ? "Confirm shortlist"
+                        : "Update status"}{" "}
+                  {note && !busy ? "with note" : ""}
                 </button>
               </>
             )}
@@ -211,36 +265,29 @@ function Review({ item }) {
             <Timeline item={item} />
           </section>
           <section className="panel stack">
-            {d.resume.fileName ? (
-              <p>
-                Review the attached file manually. Uploaded documents are not
-                sent to Gemini.
-              </p>
-            ) : (
-              <>
-                <h2>Technical evidence</h2>
-                <Coverage item={item} details />
-                <p>
-                  Check the resume before making a decision. Gemini summarizes
-                  stated skills.
-                </p>
-                <AI
-                  task="screen"
-                  input={{
-                    requirements: job?.requirements,
-                    skillsNeeded: job?.skills,
-                    skills: d.resume.skills,
-                    experience: d.resume.experience,
-                  }}
-                  set={(summary) =>
-                    save(path + "/review/evidence", { summary }, "PUT")
-                  }
-                >
-                  Review skill evidence
-                </AI>
-                {summary && <p className="insight">{summary}</p>}
-              </>
-            )}
+            <FileInfo cv={d.resume} />
+            <h2>Technical evidence</h2>
+            <Coverage item={item} details />
+            <p>
+              Check the resume before making a decision. Gemini summarizes
+              stated skills.
+            </p>
+            <AI
+              cv={d.resume}
+              task="screen"
+              input={{
+                requirements: job?.requirements,
+                skillsNeeded: job?.skills,
+                skills: d.resume.skills,
+                experience: d.resume.experience,
+              }}
+              set={(summary) =>
+                save(path + "/review/evidence", { summary }, "PUT")
+              }
+            >
+              Review skill evidence
+            </AI>
+            {summary && <p className="insight">{summary}</p>}
           </section>
         </aside>
       </div>
@@ -250,6 +297,12 @@ function Review({ item }) {
 function Coverage({ item, details = false }) {
   const { mine = [] } = usePortal();
   const result = skillCoverage(item, mine);
+  if (item.data.resume?.fileName && !item.data.resume.parsed)
+    return (
+      <span>
+        {item.data.resume.parseError ? "Text unavailable" : "Reading resume…"}
+      </span>
+    );
   if (!result) return <span>No listed skills</span>;
   const { matched, missing, percent } = result;
   return (
@@ -258,6 +311,7 @@ function Coverage({ item, details = false }) {
         {percent}% · {matched.length}/{matched.length + missing.length} listed
         skills
       </span>
+      {result.related && <span>Related evidence · {result.related}</span>}
       {details && (
         <>
           <p>Matched · {matched.join(", ") || "None listed"}</p>

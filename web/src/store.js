@@ -1,3 +1,4 @@
+import { parsed } from "./uploaded";
 import { notify } from "./notify";
 import { generateWithRetry } from "./retry";
 import {
@@ -62,6 +63,13 @@ const portal = createSlice({
   name: "portal",
   initialState: { ready: false, error: "" },
   reducers: {
+    extracted: (state, { payload: { key, id, fields, userId } }) => {
+      if (state.user?.id !== userId) return;
+      const record = state[key]?.find((x) => x.id === id);
+      if (!record) return;
+      const cv = key === "resumes" ? record.data : record.data.resume;
+      if (cv?.fileName) Object.assign(cv, fields);
+    },
     error: (s, a) => {
       s.error = a.payload;
     },
@@ -79,7 +87,61 @@ const portal = createSlice({
 });
 export const store = configureStore({ reducer: portal.reducer });
 export const usePortal = () => useSelector((s) => s);
-export const refresh = () => store.dispatch(load()).unwrap();
+// Immutable uploaded files and submitted snapshots have separate authorized endpoints.
+const cache = new Map();
+async function readUploads(state) {
+  const key = state.user?.role === "ROLE_EMPLOYER" ? "applications" : "resumes";
+  const files = (state[key] || []).filter(
+    (x) => (key === "resumes" ? x.data : x.data.resume)?.fileName,
+  );
+  const ids = new Set(files.map((x) => state.user.id + "/" + key + "/" + x.id));
+  for (const k of cache.keys()) if (!ids.has(k)) cache.delete(k);
+  if (!files.length) return;
+  const skills = [...state.jobs, ...(state.mine || [])].flatMap((j) =>
+    String(j.data.skills || "").split(/[,;\n]/),
+  );
+  for (const { id, data } of files) {
+    const cv = key === "resumes" ? data : data.resume;
+    const k = state.user.id + "/" + key + "/" + id;
+    let fields;
+    try {
+      if (!cache.has(k))
+        cache.set(
+          k,
+          (async () => {
+            const { extract } = await import("./parseResume");
+            const response = await fetch(
+              (import.meta.env.VITE_API_URL || "/api") +
+                "/" +
+                key +
+                "/" +
+                id +
+                "/document",
+              {
+                headers: {
+                  Authorization: "Bearer " + sessionStorage.getItem("token"),
+                },
+              },
+            );
+            if (!response.ok) throw Error("Document unavailable");
+            return extract(response, cv.fileName);
+          })(),
+        );
+      fields = parsed(await cache.get(k), skills);
+    } catch {
+      cache.delete(k);
+      fields = { parseError: true };
+    }
+    store.dispatch(
+      portal.actions.extracted({ key, id, fields, userId: state.user.id }),
+    );
+  }
+}
+export async function refresh() {
+  const state = await store.dispatch(load()).unwrap();
+  void readUploads(state);
+  return state;
+}
 export const error = (message) => store.dispatch(portal.actions.error(message));
 export async function run(action) {
   try {

@@ -1622,3 +1622,13 @@ details[open] > :not(summary) {
     color: white;
   }
 }
+.extract {
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 14px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}

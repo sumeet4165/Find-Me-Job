@@ -1,3 +1,4 @@
+import { FileInfo } from "./FileInfo";
 import { UploadResume, Document } from "./Documents";
 import React, { useState, useEffect } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -222,6 +223,19 @@ export function Resumes() {
               <p>
                 Private · Sent to employers only when you apply with this file.
               </p>
+              <FileInfo cv={d} />
+              <div className="row">
+                {Object.entries(tasks).map(([task, [label, Icon]]) => (
+                  <Link
+                    className="btn soft"
+                    key={task}
+                    to={"/tools?task=" + task + "&cv=" + id}
+                  >
+                    <Icon />
+                    {label}
+                  </Link>
+                ))}
+              </div>
               {!d.primary && (
                 <button
                   className="soft"
@@ -355,7 +369,7 @@ const tasks = {
 };
 export function Tools() {
   const { jobs, companies, resumes: all = [] } = usePortal(),
-    resumes = all.filter((r) => !r.data.fileName),
+    resumes = all,
     [params] = useSearchParams();
   const task = params.get("task"),
     [cv, select] = useState(params.get("cv") || ""),
@@ -390,7 +404,7 @@ export function Tools() {
   if (!r)
     return (
       <Link className="btn" to="/resumes">
-        Create a structured resume to use AI tools
+        Upload or create a resume to use AI tools
       </Link>
     );
   const needsJob = ["gap", "cover"].includes(task);
@@ -438,27 +452,32 @@ export function Tools() {
       {(needsJob || task === "recommend") && !role ? (
         <p>There are no open jobs yet.</p>
       ) : task === "gap" ? (
-        <Gap key={role.id} job={role.data} />
+        <Gap key={role.id} job={role.data} initial={cv} onSelect={select} />
       ) : (
-        <AI
-          task={task === "analyze" ? "feedback" : task}
-          input={{
-            resume: evidence(r.data),
-            job: needsJob ? role?.data : undefined,
-            catalog:
-              task === "recommend"
-                ? active.slice(0, 40).map(({ id, data: d }) => ({
-                    id,
-                    title: d.title,
-                    skills: d.skills,
-                    location: d.location,
-                  }))
-                : undefined,
-          }}
-          set={(s) => set(task === "cover" ? s : JSON.parse(s))}
-        >
-          Generate
-        </AI>
+        <>
+          <FileInfo cv={r.data} />
+          <AI
+            key={r.id + ":" + role?.id + task}
+            cv={r.data}
+            task={task === "analyze" ? "feedback" : task}
+            input={{
+              resume: evidence(r.data),
+              job: needsJob ? role?.data : undefined,
+              catalog:
+                task === "recommend"
+                  ? active.slice(0, 40).map(({ id, data: d }) => ({
+                      id,
+                      title: d.title,
+                      skills: d.skills,
+                      location: d.location,
+                    }))
+                  : undefined,
+            }}
+            set={(s) => set(task === "cover" ? s : JSON.parse(s))}
+          >
+            Generate
+          </AI>
+        </>
       )}
       {out && task === "cover" && typeof out === "string" && (
         <>
@@ -494,7 +513,9 @@ export function Tools() {
               <Output values={out[k]} />
             </div>
           ))}
-          <Link to="/tools?task=recommend">Find matching jobs →</Link>
+          <Link to={"/tools?task=recommend&cv=" + r.id}>
+            Find matching jobs →
+          </Link>
         </section>
       )}
     </section>

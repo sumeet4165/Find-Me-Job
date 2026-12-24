@@ -130,15 +130,24 @@ function Form({ children, submit, title, action = "Save changes" }) {
     </form>
   );
 }
-function AI({ task, input, set, children }) {
+function AI({ task, input, set, children, cv }) {
   const [busy, pending] = useState(false);
   return (
     <button
       className="soft"
       type="button"
       title="Send the relevant text to Google Gemini"
-      disabled={busy}
+      disabled={busy || (cv?.fileName && !cv.parsed)}
       onClick={() => {
+        if (
+          cv?.fileName &&
+          !window.confirm(
+            "Share extracted text from " +
+              cv.fileName +
+              " with Google Gemini for this request? The original file stays private.",
+          )
+        )
+          return;
         pending(true);
         run(async () =>
           set(

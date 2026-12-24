@@ -1,3 +1,4 @@
+import { FileInfo } from "./FileInfo";
 import { UploadResume, Document } from "./Documents";
 import React from "react";
 import { useState } from "react";
@@ -96,13 +97,9 @@ function Apply() {
               data={data}
               set={set}
             />
-            {cv.fileName && (
-              <p>
-                AI will use the job description only. Your uploaded file stays
-                private.
-              </p>
-            )}
+            <FileInfo cv={cv} />
             <AI
+              cv={cv}
               task="cover"
               input={{ job, experience: cv.experience, skills: cv.skills }}
               set={(cover) => set({ ...data, cover })}
@@ -128,6 +125,7 @@ function Apply() {
               </button>
             </div>
             <AI
+              cv={cv}
               task="tips"
               input={{ job, skills: cv.skills, experience: cv.experience }}
               set={showTips}

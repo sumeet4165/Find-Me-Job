@@ -1,3 +1,4 @@
+import { mentions } from "./uploaded.js";
 export const statuses = [
   "Submitted",
   "Reviewing",
@@ -47,11 +48,22 @@ export function skillCoverage(application, postings) {
   const posting = postings.find((j) => j.id === application.data.jobId);
   const needed = tokens(posting?.data.skills);
   if (!needed.length) return null;
+  const cv = application.data.resume;
+  if (cv?.fileName && !cv.parsed) return null;
   const stated = new Set(tokens(application.data.resume?.skills));
-  const matched = needed.filter((skill) => stated.has(skill));
+  const matched = needed.filter(
+    (skill) =>
+      stated.has(skill) || (cv?.fileName && mentions(cv.experience, skill)),
+  );
+  const databases = ["MySQL", "PostgreSQL", "SQLite", "MariaDB"].filter((db) =>
+    stated.has(db.toLowerCase()),
+  );
   return {
+    ...(needed.includes("sql") && !matched.includes("sql") && databases.length
+      ? { related: "SQL · " + databases.join(", ") }
+      : {}),
     matched,
-    missing: needed.filter((skill) => !stated.has(skill)),
+    missing: needed.filter((skill) => !matched.includes(skill)),
     percent: Math.floor((100 * matched.length) / needed.length),
   };
 }

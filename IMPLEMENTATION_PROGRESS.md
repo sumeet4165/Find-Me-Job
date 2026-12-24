@@ -79,3 +79,5 @@ The demo informed the UI and features. Candidate percentages show exact skill ov
 - [x] Verified 16 role pages at seven widths in Chrome and exercised application review, filters, autocomplete and directory searches. Frontend build, search, resume and insights tests passed.
 
 - [x] Built and restarted application service and verified that retrying a scheduled demo interview through the gateway leaves its history unchanged.
+
+- [x] Verified existing PDF and application snapshot extraction, synthetic PDF feedback and DOCX gap analysis with Gemini, simulated status confirmations, and the three-role browser suite.

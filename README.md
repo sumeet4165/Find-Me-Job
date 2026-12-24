@@ -32,7 +32,7 @@ With the local Compose stack running, run `node scripts/demo.mjs` from the repos
 
 Open [Sign in](http://localhost:5173/login) and use the generated passwords in the private, Git-ignored `.env.demo` file. The three main addresses are `seeker@demo.findmejob.test`, `employer@demo.findmejob.test` and `admin@demo.findmejob.test`. Keep the file while using this database. Reruns reuse the accounts and skip existing applications.
 
-In [Resumes](http://localhost:5173/resumes) or during an application, select **Upload resume** and choose a PDF or DOCX up to 5 MB. The receiving employer can download the submitted copy even after the candidate deletes the original. Files stay private and are not converted to editable sections or sent to Gemini. Use the resume builder for structured AI feedback.
+In [Resumes](http://localhost:5173/resumes) or during an application, select **Upload resume** and choose a PDF or DOCX up to 5 MB. The receiving employer can download the submitted copy even after the candidate deletes the original. The browser reads searchable PDFs up to 50 pages and DOCX body text, including previously uploaded files and existing application copies. Scanned images need OCR before upload. Text extraction does not modify the original document or convert it to editable sections. Open **Detected skills** to preview the excerpt. The browser removes common email, URL and phone formats, but other personal information can remain. Confirming an AI action shares detected skills and up to 14,000 characters of extracted text with Google Gemini. No file bytes are sent to Gemini. Skill coverage counts explicit matches and common aliases. Related database experience is shown separately when SQL needs verification.
 
 ### Try the workflow
 

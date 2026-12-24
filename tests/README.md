@@ -30,3 +30,5 @@ Run `API=http://127.0.0.1:5173/api node tests/documents.mjs` on a disposable loc
 ### Responsive portal smoke test
 
 With Chrome installed, the local Docker stack running, the web dependencies installed and the demo accounts seeded, run `node web/ui.test.mjs` from the repository root. The test reads the local demo credentials, signs into each role and checks 16 pages across seven widths. It exercises search, filters, location suggestions and application review. It needs an unapplied opening on the first results page and a resume. Opening job details increments views. No application is submitted. Optional screenshots can contain account details, so use a private directory outside Git for `SHOTS`.
+
+With the same local demo setup, run `node web/uploads.test.mjs` for browser extraction and skill matching with synthetic PDF and DOCX responses. Set `LIVE_AI=1` to send synthetic samples and job context to the configured Gemini service instead of using stubbed responses. Run `node web/status.test.mjs` to check shortlist and interview feedback with simulated application updates.

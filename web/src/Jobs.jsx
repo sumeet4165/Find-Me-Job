@@ -1,3 +1,4 @@
+import { FileInfo } from "./FileInfo";
 import { Suggest } from "./Suggest";
 import { notify } from "./notify";
 import {
@@ -476,10 +477,10 @@ function Jobs({ savedOnly }) {
     </>
   );
 }
-export function Gap({ job }) {
+export function Gap({ job, initial = "", onSelect }) {
   const { resumes: all = [] } = usePortal(),
-    resumes = all.filter((r) => !r.data.fileName),
-    [id, select] = useState(""),
+    resumes = all,
+    [id, select] = useState(initial),
     [answer, set] = useState(null);
   const cv = (
     resumes.find((r) => r.id == id) ||
@@ -496,6 +497,7 @@ export function Gap({ job }) {
           value={id || (resumes.find((r) => r.data.primary) || resumes[0]).id}
           onChange={(e) => {
             select(e.target.value);
+            onSelect?.(e.target.value);
             set(null);
           }}
         >
@@ -506,6 +508,8 @@ export function Gap({ job }) {
           ))}
         </select>
         <AI
+          key={id}
+          cv={cv}
           task="gap"
           input={{
             job,
@@ -518,6 +522,7 @@ export function Gap({ job }) {
           Analyze
         </AI>
       </div>
+      <FileInfo cv={cv} />
       {answer &&
         ["matching", "partial", "missing", "learning"].map((k) => (
           <section key={k}>

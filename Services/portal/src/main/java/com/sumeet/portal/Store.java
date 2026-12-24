@@ -53,6 +53,11 @@ class Store {
         return get(kind,id);
     }
 
+    Item locked(String kind,long id) {
+        db.queryForList("select id from records where kind=? and id=? for update",kind,id);
+        return get(kind,id);
+    }
+
     Item update(String kind,long id,Map<String,Object> data) {
         db.update("update records set body=?::jsonb where kind=? and id=?",json.writeValueAsString(data),kind,id);
         return get(kind,id);
@@ -67,7 +72,7 @@ class Store {
         for (var entry : data.entrySet()) {
             var value = entry.getValue();
             if (!allowed.contains(entry.getKey()) || !(value instanceof String || value instanceof Number || value instanceof Boolean)
-                    || value.toString().length() > 20000) {
+                    || value.toString().length() > (entry.getKey().equals("logo")?180000:20000)) {
                 throw new ResponseStatusException(BAD_REQUEST, "Invalid field " + entry.getKey());
             }
         }

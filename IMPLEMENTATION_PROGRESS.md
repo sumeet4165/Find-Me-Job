@@ -49,3 +49,5 @@ Verified production web build and Docker nginx proxy. Browser test registered a 
 Regression passed after adding gateway JWT verification. Admin tests cover metadata and company and account suspension. All six Gemini actions returned text with synthetic input.
 
 The startup script completed on this Mac with an existing Docker volume. The React screens are split by feature. The UI browser test covered the seeker flow. Employer and admin operations were tested at the HTTP layer. Test accounts and business data were removed after verification. No real outbound email or public deployment was attempted. The current architecture uses a shared PostgreSQL database, separate profile processes and a single resume document per version. See README.md for deployment gaps.
+
+- [x] Publishing API and profile images tested with tests/publishing.mjs and tests/apply.mjs on an isolated database.

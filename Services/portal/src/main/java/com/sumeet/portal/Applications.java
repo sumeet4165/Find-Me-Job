@@ -53,6 +53,12 @@ class Applications {
         return item;
     }
 
+    @GetMapping("/counts") Map<String,Long> counts(){
+        return db.list("application",null).stream()
+            .filter(i->!"Withdrawn".equals(i.text("status")))
+            .collect(java.util.stream.Collectors.groupingBy(i->i.text("jobId"),java.util.stream.Collectors.counting()));
+    }
+
     @GetMapping List<Item> list(){
         long uid=session.require("EMPLOYER","JOB_SEEKER","ADMIN");
         if(session.admin()) return db.list("application",null);

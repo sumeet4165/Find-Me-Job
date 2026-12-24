@@ -18,7 +18,7 @@ export async function api(path, body, method = body ? "POST" : "GET") {
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     if (res.status === 401 && token) {
-      sessionStorage.clear();
+      sessionStorage.removeItem("token");
       location.href = "/login";
     }
     throw Error(

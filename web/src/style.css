@@ -435,3 +435,7 @@ progress {
     font-size: 32px;
   }
 }
+.start {
+  width: fit-content;
+  margin: 20px auto 0;
+}

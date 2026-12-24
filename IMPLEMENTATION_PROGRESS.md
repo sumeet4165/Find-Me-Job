@@ -1,19 +1,19 @@
 # Find Me Job implementation progress
 
-Current phase — React integration and end-to-end checks
+Current phase — local release verified, hosted deployment pending
 
 [Code With Zosh tutorial](https://www.youtube.com/watch?v=46Uu_vyqJB8) · 69:32:14
 
 ## Baseline
 
-- [x] Inspect the existing source, history and working tree. Local main and live origin/main both point to 2f17f87. Preserve six modified tracked class files in common-lib/target.
+- [x] Inspect the existing source, history and working tree. Starting revision was 2f17f87. Removed six generated classes from Git tracking.
 - [x] Check the published chapters and stack. The instructor lists Spring Boot 4, Spring Cloud, Kafka, React 19, Redis, PostgreSQL, Docker and Gemini.
 - [x] Scope revised by owner. Use the chapter list and opening demo (03:04 skill gaps and learning guidance). Independent implementation approved.
-- [ ] Document exact versions, architecture, folders, data relationships, endpoints, UI, roles and external integrations before coding.
+- [x] Document the implementation, roles, storage, API routes and integration choices in README.md.
 
-## Provisional checklist from chapter timestamps
+## Implementation checklist by chapter
 
-- [ ] 00:00:00–01:05:26 Verify demo, service boundaries, communication and database design.
+- [x] 00:00:00–01:05:26 Sample the demo and choose service boundaries and storage for the independent implementation.
 - [x] 01:05:26–03:55:15 Compare existing Maven modules, shared library and user service. Verify auth from 02:04:30 and user API from 03:33:21.
 - [x] 03:55:15 Company service
 - [x] 05:36:47 Jobs, categories, skills and tags
@@ -32,8 +32,9 @@ Current phase — React integration and end-to-end checks
 - [x] 45:53:32 Resume editor including certifications and awards
 - [x] 51:08:46 Redux and API integration across roles, resume scoring and application status
 - [x] 63:49:47 Verify Redux Toolkit setup, thunks and slices against prior integration chapters
-- [ ] 69:01:41 Review Vercel deployment and VPS gateway CORS
-- [ ] Verify complete workflows and document setup, environment, endpoints, tests and release state.
+- [x] 69:01:41 Prepare SPA rewrites and configurable gateway origin.
+- [ ] Deploy to a public Vercel project and VPS. No hosting target or HTTPS API address configured.
+- [x] Verify the local workflows described below and document setup, limits and tests.
 
 ## Decisions and issues
 
@@ -46,3 +47,5 @@ HTTP workflow tests passed through application review, including live Gemini 3.1
 Verified production web build and Docker nginx proxy. Browser test registered a seeker, created a resume, selected it, completed all four application steps and confirmed Submitted.
 
 Regression passed after adding gateway JWT verification. Admin tests cover metadata and company and account suspension. All six Gemini actions returned text with synthetic input.
+
+The startup script completed on this Mac with an existing Docker volume. The React screens are split by feature. The UI browser test covered the seeker flow. Employer and admin operations were tested at the HTTP layer. Test accounts and business data were removed after verification. No real outbound email or public deployment was attempted. The current architecture uses a shared PostgreSQL database, separate profile processes and a single resume document per version. See README.md for deployment gaps.

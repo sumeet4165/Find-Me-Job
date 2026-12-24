@@ -35,6 +35,7 @@ class Resumes {
     @PutMapping("/{id}/visibility/{visible}")
     Item visibility(@PathVariable long id,@PathVariable boolean visible){
         var r=one(id);
+        if(r.data().containsKey("fileName")) throw new ResponseStatusException(BAD_REQUEST,"File resumes are private");
         if(visible) r.data().put("shareId",UUID.randomUUID().toString());
         else r.data().remove("shareId");
         return db.update("resume",id,r.data());
@@ -48,6 +49,7 @@ class Resumes {
 
     @PutMapping("/{id}") Item edit(@PathVariable long id,@RequestBody Map<String,Object> data){
         var previous=one(id);
+        if(previous.data().containsKey("fileName")) throw new ResponseStatusException(BAD_REQUEST,"Upload a new version instead");
         data.remove("shareId");
         if(!previous.text("shareId").isEmpty()) data.put("shareId",previous.text("shareId"));
         data.put("primary",previous.data().get("primary"));

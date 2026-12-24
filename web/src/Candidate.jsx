@@ -1,3 +1,4 @@
+import { UploadResume, Document } from "./Documents";
 import React from "react";
 import { useState } from "react";
 import { Link, useNavigate, useParams, Navigate } from "react-router-dom";
@@ -19,9 +20,13 @@ function Apply() {
   const cv = resumes.find((r) => r.id === data.resumeId)?.data;
   if (!cv)
     return (
-      <Link className="btn" to="/resumes">
-        Create a resume first
-      </Link>
+      <section className="narrow stack panel">
+        <h2>Choose a resume</h2>
+        <UploadResume onUploaded={(r) => set({ ...data, resumeId: r.id })} />
+        <Link className="btn" to="/resumes">
+          Create a resume in the editor
+        </Link>
+      </section>
     );
   if (!job) return <Navigate to="/" />;
   return (
@@ -46,6 +51,9 @@ function Apply() {
           go("/applications");
         }}
       >
+        {step === 0 && (
+          <UploadResume onUploaded={(r) => set({ ...data, resumeId: r.id })} />
+        )}
         {step === 0 &&
           resumes.map((r) => (
             <button
@@ -64,6 +72,12 @@ function Apply() {
               data={data}
               set={set}
             />
+            {cv.fileName && (
+              <p>
+                AI will use the job description only. Your uploaded file stays
+                private.
+              </p>
+            )}
             <AI
               task="cover"
               input={{ job, experience: cv.experience, skills: cv.skills }}
@@ -112,7 +126,11 @@ function Apply() {
         )}
         {step === 3 && (
           <>
-            <b>{cv.name}</b>
+            {cv.fileName ? (
+              <Document path={"/resumes/" + data.resumeId} data={cv} />
+            ) : (
+              <b>{cv.name}</b>
+            )}
             <p>{cv.contact}</p>
             <p>{data.cover}</p>
             <p>

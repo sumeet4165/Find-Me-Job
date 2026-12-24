@@ -16,17 +16,20 @@ import org.springframework.kafka.core.KafkaTemplate;
 class Applications {
     private final Store db;
     private final Session session;
+    private final Documents files;
     private final KafkaTemplate<String,String> kafka;
     @Value("${EVENTS:false}") boolean events;
 
-    Applications(Store db, Session session, KafkaTemplate<String,String> kafka){
+    Applications(Store db, Session session, Documents files, KafkaTemplate<String,String> kafka){
         this.db=db;
         this.session=session;
+        this.files=files;
         this.kafka=kafka;
     }
 
     record Apply(long jobId,long resumeId,String cover,String additional,String expectedSalary,String availableFrom){}
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping Item submit(@RequestBody Apply form){
         long uid=session.require("JOB_SEEKER");
         Item job=session.fetch("JOBS","jobs",form.jobId());
@@ -58,10 +61,19 @@ class Applications {
         data.put("additional",form.additional());
         data.put("status","Submitted");
         Item item=db.add("application",uid,""+job.id(),data);
+        if(snapshot.containsKey("fileName")) files.save(item.id(),session.resumeDocument(form.resumeId()));
         alert(job.owner(),"New applicant for "+job.text("title"));
         alert(uid,"Applied for "+job.text("title"));
         notifyApplicant(item);
         return item;
+    }
+
+    @GetMapping("/{id}/document")
+    org.springframework.http.ResponseEntity<byte[]> document(@PathVariable long id){
+        Item item=db.get("application",id);
+        if(item.owner()!=session.user().id()) managed(id);
+        var snapshot=(Map<?,?>)item.data().get("resume");
+        return files.download(id,Objects.toString(snapshot.get("fileName"),""));
     }
 
     @GetMapping("/counts") Map<String,Long> counts(){

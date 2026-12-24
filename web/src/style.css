@@ -959,3 +959,12 @@ h2 + p {
 table .pill {
   white-space: nowrap;
 }
+.uploadBox {
+  padding: 10px 0;
+}
+.uploadBox p {
+  font-size: 12px;
+}
+.uploadBox input[hidden] {
+  display: none;
+}

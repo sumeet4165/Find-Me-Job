@@ -327,7 +327,8 @@ function Jobs({ savedOnly }) {
   );
 }
 export function Gap({ job }) {
-  const { resumes = [] } = usePortal(),
+  const { resumes: all = [] } = usePortal(),
+    resumes = all.filter((r) => !r.data.fileName),
     [id, select] = useState(""),
     [answer, set] = useState(null);
   const cv = (

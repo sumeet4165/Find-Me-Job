@@ -36,6 +36,11 @@ class Session {
 
     boolean admin() { return user().role().equals("ROLE_ADMIN"); }
 
+    byte[] resumeDocument(long id){
+        String host=System.getenv().getOrDefault("RESUMES","http://localhost:5002");
+        return client.get().uri(host+"/resumes/"+id+"/document").retrieve().body(byte[].class);
+    }
+
     Store.Item fetch(String service,String path,long id) {
         String host=System.getenv().getOrDefault(service,"http://localhost:5002");
         return client.get().uri(host+"/"+path+"/"+id).retrieve().body(Store.Item.class);

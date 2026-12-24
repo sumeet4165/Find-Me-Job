@@ -1,3 +1,4 @@
+import { UploadResume, Document } from "./Documents";
 import React, { useState, useEffect } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Fields, Field, Form, AI, Output } from "./shared";
@@ -202,6 +203,7 @@ export function Resumes() {
     <>
       <div className="row spread">
         <h1>My resumes</h1>
+        <UploadResume />
         <button onClick={() => create(templates[0])}>
           <Plus />
           New resume
@@ -213,84 +215,113 @@ export function Resumes() {
         </p>
       )}
       <div className="grid">
-        {resumes.map(({ id, data: d }) => (
-          <section key={id} className="panel stack">
-            <div className="mini">
-              <Paper data={d} />
-            </div>
-            <div className="row spread">
-              <h2>{d.name}</h2>
-              <span className="pill">{d.template || templates[0]}</span>
-            </div>
-            <label>
-              Completion · {d.score}%<progress max="100" value={d.score} />
-            </label>
-            <div className="row">
-              <button className="soft" onClick={() => view(d)}>
-                View
-              </button>
-              <button onClick={() => edit({ id, data: d })}>Edit</button>
+        {resumes.map(({ id, data: d }) =>
+          d.fileName ? (
+            <section key={id} className="panel stack">
+              <Document path={"/resumes/" + id} data={d} />
+              <p>
+                Private · Sent to employers only when you apply with this file.
+              </p>
+              {!d.primary && (
+                <button
+                  className="soft"
+                  onClick={() =>
+                    run(() => save("/resumes/" + id + "/default", null, "PUT"))
+                  }
+                >
+                  Set as default
+                </button>
+              )}
               <button
                 className="quiet"
                 onClick={() =>
-                  confirm("Delete resume?") &&
-                  run(() => save("/resumes/" + id, null, "DELETE"))
+                  confirm(
+                    "Delete this file? Submitted applications keep their copy.",
+                  ) && run(() => save("/resumes/" + id, null, "DELETE"))
                 }
               >
                 Delete
               </button>
-            </div>
-            <Link className="btn soft" to={"/tools?task=feedback&cv=" + id}>
-              ✧ AI career feedback
-            </Link>
-            {!d.primary && (
+            </section>
+          ) : (
+            <section key={id} className="panel stack">
+              <div className="mini">
+                <Paper data={d} />
+              </div>
+              <div className="row spread">
+                <h2>{d.name}</h2>
+                <span className="pill">{d.template || templates[0]}</span>
+              </div>
+              <label>
+                Completion · {d.score}%<progress max="100" value={d.score} />
+              </label>
+              <div className="row">
+                <button className="soft" onClick={() => view(d)}>
+                  View
+                </button>
+                <button onClick={() => edit({ id, data: d })}>Edit</button>
+                <button
+                  className="quiet"
+                  onClick={() =>
+                    confirm("Delete resume?") &&
+                    run(() => save("/resumes/" + id, null, "DELETE"))
+                  }
+                >
+                  Delete
+                </button>
+              </div>
+              <Link className="btn soft" to={"/tools?task=feedback&cv=" + id}>
+                ✧ AI career feedback
+              </Link>
+              {!d.primary && (
+                <button
+                  className="quiet"
+                  onClick={() =>
+                    run(() => save("/resumes/" + id + "/default", null, "PUT"))
+                  }
+                >
+                  Set as default
+                </button>
+              )}
               <button
                 className="quiet"
-                onClick={() =>
-                  run(() => save("/resumes/" + id + "/default", null, "PUT"))
-                }
-              >
-                Set as default
-              </button>
-            )}
-            <button
-              className="quiet"
-              onClick={() => {
-                if (
-                  d.shareId ||
-                  confirm(
-                    "Anyone with the link will see the entire resume including contact details. Share?",
+                onClick={() => {
+                  if (
+                    d.shareId ||
+                    confirm(
+                      "Anyone with the link will see the entire resume including contact details. Share?",
+                    )
                   )
-                )
-                  run(() =>
-                    save(
-                      "/resumes/" + id + "/visibility/" + !d.shareId,
-                      null,
-                      "PUT",
-                    ),
-                  );
-              }}
-            >
-              {d.shareId
-                ? "Public · Revoke link"
-                : "Private · Create public link"}
-            </button>
-            {d.shareId && (
-              <button
-                onClick={() =>
-                  run(async () => {
-                    await navigator.clipboard.writeText(
-                      location.origin + "/cv/" + d.shareId,
+                    run(() =>
+                      save(
+                        "/resumes/" + id + "/visibility/" + !d.shareId,
+                        null,
+                        "PUT",
+                      ),
                     );
-                    copy(id);
-                  })
-                }
+                }}
               >
-                {copied === id ? "Copied" : "Copy public link"}
+                {d.shareId
+                  ? "Public · Revoke link"
+                  : "Private · Create public link"}
               </button>
-            )}
-          </section>
-        ))}
+              {d.shareId && (
+                <button
+                  onClick={() =>
+                    run(async () => {
+                      await navigator.clipboard.writeText(
+                        location.origin + "/cv/" + d.shareId,
+                      );
+                      copy(id);
+                    })
+                  }
+                >
+                  {copied === id ? "Copied" : "Copy public link"}
+                </button>
+              )}
+            </section>
+          ),
+        )}
       </div>
       <h2>Resume templates</h2>
       <div className="templateGrid">
@@ -323,7 +354,8 @@ const tasks = {
   feedback: ["AI career feedback", Sparkles],
 };
 export function Tools() {
-  const { jobs, companies, resumes = [] } = usePortal(),
+  const { jobs, companies, resumes: all = [] } = usePortal(),
+    resumes = all.filter((r) => !r.data.fileName),
     [params] = useSearchParams();
   const task = params.get("task"),
     [cv, select] = useState(params.get("cv") || ""),
@@ -358,7 +390,7 @@ export function Tools() {
   if (!r)
     return (
       <Link className="btn" to="/resumes">
-        Create a resume first
+        Create a structured resume to use AI tools
       </Link>
     );
   const needsJob = ["gap", "cover"].includes(task);

@@ -1,3 +1,4 @@
+import { Document } from "./Documents";
 import React, { useState, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { usePortal, api, run, save } from "./store";
@@ -133,7 +134,11 @@ function Review({ item }) {
               Add note
             </button>
           </div>
-          <Paper data={d.resume} />
+          {d.resume.fileName ? (
+            <Document path={path} data={d.resume} />
+          ) : (
+            <Paper data={d.resume} />
+          )}
         </section>
         <aside className="stack">
           <section className="panel stack">
@@ -184,27 +189,36 @@ function Review({ item }) {
             <Timeline item={item} />
           </section>
           <section className="panel stack">
-            <h2>Technical evidence</h2>
-            <Coverage item={item} details />
-            <p>
-              Check the resume before making a decision. Gemini summarizes
-              stated skills.
-            </p>
-            <AI
-              task="screen"
-              input={{
-                requirements: job?.requirements,
-                skillsNeeded: job?.skills,
-                skills: d.resume.skills,
-                experience: d.resume.experience,
-              }}
-              set={(summary) =>
-                save(path + "/review/evidence", { summary }, "PUT")
-              }
-            >
-              Review skill evidence
-            </AI>
-            {summary && <p className="insight">{summary}</p>}
+            {d.resume.fileName ? (
+              <p>
+                Review the attached file manually. Uploaded documents are not
+                sent to Gemini.
+              </p>
+            ) : (
+              <>
+                <h2>Technical evidence</h2>
+                <Coverage item={item} details />
+                <p>
+                  Check the resume before making a decision. Gemini summarizes
+                  stated skills.
+                </p>
+                <AI
+                  task="screen"
+                  input={{
+                    requirements: job?.requirements,
+                    skillsNeeded: job?.skills,
+                    skills: d.resume.skills,
+                    experience: d.resume.experience,
+                  }}
+                  set={(summary) =>
+                    save(path + "/review/evidence", { summary }, "PUT")
+                  }
+                >
+                  Review skill evidence
+                </AI>
+                {summary && <p className="insight">{summary}</p>}
+              </>
+            )}
           </section>
         </aside>
       </div>
@@ -360,6 +374,12 @@ export function Applications({ directory = false }) {
               <details>
                 <summary>View status history</summary>
                 <Timeline item={a} />
+                {a.data.resume.fileName && user.role !== admin && (
+                  <Document
+                    path={"/applications/" + a.id}
+                    data={a.data.resume}
+                  />
+                )}
               </details>
               <div className="row spread">
                 <Link to={"/jobs/" + a.data.jobId}>View job →</Link>

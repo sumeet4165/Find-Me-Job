@@ -1,6 +1,6 @@
 # Find Me Job implementation progress
 
-Current phase — identity and local infrastructure
+Current phase — domain services
 
 [Code With Zosh tutorial](https://www.youtube.com/watch?v=46Uu_vyqJB8) · 69:32:14
 
@@ -14,7 +14,7 @@ Current phase — identity and local infrastructure
 ## Provisional checklist from chapter timestamps
 
 - [ ] 00:00:00–01:05:26 Verify demo, service boundaries, communication and database design.
-- [ ] 01:05:26–03:55:15 Compare existing Maven modules, shared library and user service. Verify auth from 02:04:30 and user API from 03:33:21.
+- [x] 01:05:26–03:55:15 Compare existing Maven modules, shared library and user service. Verify auth from 02:04:30 and user API from 03:33:21.
 - [ ] 03:55:15 Company service
 - [ ] 05:36:47 Jobs, categories, skills and tags
 - [ ] 09:00:31 Resumes, experience, skills, education, projects and languages
@@ -37,6 +37,6 @@ Current phase — identity and local infrastructure
 
 ## Decisions and issues
 
-Preserve existing work. Check configuration for embedded secrets and exclude generated files from new commits. Maven currently runs on Java 27 while the project targets 21. No runtime verification yet.
+Preserve existing work. Check configuration for embedded secrets and exclude generated files from new commits. Maven currently runs on Java 27 while the project targets 21. PostgreSQL 16 and user service started. Maven package and node tests/auth.mjs passed on JDK 22. Boot 4.0.3 with Cloud 2025.1.2.
 
 For each completed phase, build, run, test, inspect logs, fix regressions, update this checklist, review the diff, stage intended files only, commit and verify the push to origin/main.

@@ -16,7 +16,13 @@ import java.util.Set;
 @Service
 public class JwtProvider {
 
-    private final SecretKey secretKey= Keys.hmacShaKeyFor(JwtConstants.SECRET_KEY.getBytes());
+    private final SecretKey secretKey;
+    public JwtProvider(@org.springframework.beans.factory.annotation.Value("${JWT_SECRET}") String key) {
+        secretKey = Keys.hmacShaKeyFor(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+    public String email(String bearer) {
+        return Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(bearer.substring(7)).getPayload().get("email", String.class);
+    }
 
     public String generateToken(Authentication authentication, Long userId) {
 

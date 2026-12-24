@@ -27,7 +27,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         User user = userRepository.findByEmail(username);
 
-        if (user == null) {
+        if (user == null || user.getUserStatus() != com.sumeet.job.Domains.UserStatus.ACTIVE) {
             throw new UsernameNotFoundException(
                     "User not found: " + username
             );

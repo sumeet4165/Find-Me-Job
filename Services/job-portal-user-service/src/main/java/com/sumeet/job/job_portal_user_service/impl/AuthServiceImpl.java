@@ -20,6 +20,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import org.springframework.web.server.ResponseStatusException;
+import static org.springframework.http.HttpStatus.*;
 
 @Service
 @RequiredArgsConstructor
@@ -34,12 +36,14 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse Sighnup(SighnupRequest req) throws Exception {
 
 //         check if already
+        req.setEmail(req.getEmail().strip().toLowerCase(java.util.Locale.ROOT));
+        if(req.getPassword().length()<8 || req.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72) throw new ResponseStatusException(BAD_REQUEST, "Use at least 8 characters and at most 72 bytes");
         if (userRepo.existsByEmail(req.getEmail())) {
-            throw new Exception("Email already resistered : " + req.getEmail());
+            throw new ResponseStatusException(CONFLICT,"Email already registered");
         }
 
         if (req.getRole().equals(UserRole.ROLE_ADMIN)) {
-            throw new Exception(" cannot self resgiter as a Admin  " + req.getEmail());
+            throw new ResponseStatusException(FORBIDDEN,"Admin registration disabled");
         }
 
         User user = User.builder()
@@ -54,7 +58,7 @@ public class AuthServiceImpl implements AuthService {
 
         User saved = userRepo.save(user);
 
-        Authentication authentication = new UsernamePasswordAuthenticationToken(saved.getEmail(), saved.getPassword());
+        Authentication authentication = authenticate(saved.getEmail(), req.getPassword());
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
         String jwt=jwtProvider.generateToken(authentication,saved.getId());
@@ -79,6 +83,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthResponse login(LoginRequest req) throws Exception {
+        req.setEmail(req.getEmail().strip().toLowerCase(java.util.Locale.ROOT));
         Authentication authentication = authenticate(
                 req.getEmail(),
                 req.getPassword()
@@ -110,7 +115,7 @@ public class AuthServiceImpl implements AuthService {
                 customUserDetailsService.loadUserByUsername(email);
 
         if (!passwordEncoder.matches(password, userDetails.getPassword())) {
-            throw new Exception("Invalid password");
+            throw new ResponseStatusException(UNAUTHORIZED,"Invalid credentials");
         }
 
         return new UsernamePasswordAuthenticationToken(

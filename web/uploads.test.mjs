@@ -87,16 +87,22 @@ try {
   await p.waitForSelector(".avatar");
   await p.goto(base + "/resumes");
   await p.locator(".extract").nth(1).waitFor({ state: "attached" });
-  p.on("dialog", (d) => d.accept());
+  let dialogs = 0;
+  p.on("dialog", (d) => {
+    dialogs++;
+    return d.accept();
+  });
   for (const [i, task] of ["analyze", "gap"].entries()) {
     await p.goto(base + "/resumes");
     await p
       .locator('a[href="/tools?task=' + task + "&cv=" + (i + 1) + '"]')
       .click();
     await p.waitForSelector("details:has(.extract)");
+    assert.equal(calls.length, i);
+    await p.locator(".fileInfo p").first().waitFor();
     assert.equal(await p.locator("select").last().inputValue(), String(i + 1));
     await p
-      .getByRole("button", { name: i ? "Analyze" : "Generate", exact: true })
+      .getByRole("button", { name: "Analyze with Gemini", exact: true })
       .click();
     await p
       .locator("[role=alert],main progress,main .insight section")
@@ -106,6 +112,7 @@ try {
       throw Error(await p.locator("[role=alert]").innerText());
     console.log(task, "passed", process.env.LIVE_AI === "1" ? "live" : "stub");
   }
+  assert.equal(dialogs, 0);
   assert.deepEqual(calls, ["feedback", "gap"]);
 } finally {
   await browser.close();

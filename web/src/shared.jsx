@@ -139,15 +139,6 @@ function AI({ task, input, set, children, cv }) {
       title="Send the relevant text to Google Gemini"
       disabled={busy || (cv?.fileName && !cv.parsed)}
       onClick={() => {
-        if (
-          cv?.fileName &&
-          !window.confirm(
-            "Share extracted text from " +
-              cv.fileName +
-              " with Google Gemini for this request? The original file stays private.",
-          )
-        )
-          return;
         pending(true);
         run(async () =>
           set(
@@ -157,7 +148,11 @@ function AI({ task, input, set, children, cv }) {
       }}
     >
       <Sparkles />
-      {busy ? "Thinking…" : children}
+      {busy
+        ? "Working…"
+        : cv?.fileName && ["gap", "feedback"].includes(task)
+          ? "Analyze with Gemini"
+          : children}
     </button>
   );
 }

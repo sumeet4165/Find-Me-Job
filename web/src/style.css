@@ -1632,3 +1632,13 @@ details[open] > :not(summary) {
   border: 1px solid var(--line);
   border-radius: 12px;
 }
+.fileInfo {
+  font-size: 13px;
+}
+.fileInfo summary {
+  margin-top: 6px;
+}
+.fileInfo .row {
+  gap: 5px;
+  margin: 10px 0;
+}

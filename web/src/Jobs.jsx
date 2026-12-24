@@ -491,6 +491,7 @@ export function Gap({ job, initial = "", onSelect }) {
   return (
     <div className="insight stack">
       <h2>AI skill gap analysis</h2>
+      <FileInfo cv={cv} />
       <div className="row">
         <select
           aria-label="Resume to compare"
@@ -522,7 +523,6 @@ export function Gap({ job, initial = "", onSelect }) {
           Analyze
         </AI>
       </div>
-      <FileInfo cv={cv} />
       {answer &&
         ["matching", "partial", "missing", "learning"].map((k) => (
           <section key={k}>

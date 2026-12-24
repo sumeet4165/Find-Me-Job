@@ -412,7 +412,9 @@ export function Tools() {
     <section className="stack">
       <Link to="/tools">← All AI tools</Link>
       <h1>{tasks[task][0]}</h1>
-      <p>Uses Google Gemini. Check your resume text before sharing it.</p>
+      {!r.data.fileName && task !== "gap" && (
+        <p>Uses Google Gemini. Check your resume text before sharing it.</p>
+      )}
       {task !== "gap" && (
         <label>
           Resume

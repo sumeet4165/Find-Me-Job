@@ -81,3 +81,5 @@ The demo informed the UI and features. Candidate percentages show exact skill ov
 - [x] Built and restarted application service and verified that retrying a scheduled demo interview through the gateway leaves its history unchanged.
 
 - [x] Verified existing PDF and application snapshot extraction, synthetic PDF feedback and DOCX gap analysis with Gemini, simulated status confirmations, and the three-role browser suite.
+
+- [x] Chrome tests verified no browser dialogs or automatic AI requests and one request per successful analysis click with simulated Gemini responses.

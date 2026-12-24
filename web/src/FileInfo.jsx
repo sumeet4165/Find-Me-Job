@@ -10,15 +10,24 @@ export function FileInfo({ cv }) {
       </p>
     );
   return (
-    <details>
-      <summary>
-        Detected skills · {cv.skills || "No known skills found"}
-      </summary>
+    <div className="fileInfo">
       <p>
-        AI actions share extracted text with Google Gemini. Review the text
-        below before continuing.
+        Running an AI tool sends detected skills and extracted text to Google
+        Gemini. The file stays private.
       </p>
-      <p className="extract">{cv.experience}</p>
-    </details>
+      <details>
+        <summary>Preview text and detected skills</summary>
+        <div className="row">
+          {cv.skills
+            ? cv.skills.split(", ").map((skill) => (
+                <span className="pill" key={skill}>
+                  {skill}
+                </span>
+              ))
+            : "No known skills found"}
+        </div>
+        <p className="extract">{cv.experience}</p>
+      </details>
+    </div>
   );
 }

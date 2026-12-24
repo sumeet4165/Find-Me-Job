@@ -67,56 +67,64 @@ services:
         CLOUD: "true"
         SPRING_APPLICATION_JSON: '{"eureka":{"client":{"serviceUrl":{"defaultZone":"http://registry:8761/eureka/"}},"instance":{"preferIpAddress":true}}}'
         CONFIG_URL: http://config:8888
-        DB_URL: jdbc:postgresql://postgres:5432/portal
-        POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_URL: jdbc:postgresql://postgres:5432/portal
+      DB_USER: fmj_user
+      POSTGRES_PASSWORD: ${USER_DB_PASSWORD}
   company:
-    build: {context: ., args: {MODULE: Services/portal}}
-    image: findmejob-portal:local
-    pull_policy: never
+    build: {context: ., args: {MODULE: Services/job-portal-company-service}}
     restart: on-failure
     depends_on: [postgres, registry, config, user]
     environment:
       <<: *shared
       SERVICE: company-service
+      DB_USER: fmj_company
+      DB_URL: jdbc:postgresql://postgres:5432/fmj_company
+      POSTGRES_PASSWORD: ${COMPANY_DB_PASSWORD}
       SPRING_PROFILES_ACTIVE: company
       USERS: http://user:5001
       COMPANIES: http://company:5002
       JOBS: http://job:5002
       RESUMES: http://resume:5002
   job:
-    image: findmejob-portal:local
-    pull_policy: never
+    build: {context: ., args: {MODULE: Services/job-portal-job-service}}
     restart: on-failure
     depends_on: [postgres, registry, config, user]
     environment:
       <<: *shared
       SERVICE: job-service
+      DB_USER: fmj_job
+      DB_URL: jdbc:postgresql://postgres:5432/fmj_job
+      POSTGRES_PASSWORD: ${JOB_DB_PASSWORD}
       SPRING_PROFILES_ACTIVE: job
       USERS: http://user:5001
       COMPANIES: http://company:5002
       JOBS: http://job:5002
       RESUMES: http://resume:5002
   resume:
-    image: findmejob-portal:local
-    pull_policy: never
+    build: {context: ., args: {MODULE: Services/job-portal-resume-service}}
     restart: on-failure
     depends_on: [postgres, registry, config, user]
     environment:
       <<: *shared
       SERVICE: resume-service
+      DB_USER: fmj_resume
+      DB_URL: jdbc:postgresql://postgres:5432/fmj_resume
+      POSTGRES_PASSWORD: ${RESUME_DB_PASSWORD}
       SPRING_PROFILES_ACTIVE: resume
       USERS: http://user:5001
       COMPANIES: http://company:5002
       JOBS: http://job:5002
       RESUMES: http://resume:5002
   application:
-    image: findmejob-portal:local
-    pull_policy: never
+    build: {context: ., args: {MODULE: Services/job-portal-application-service}}
     restart: on-failure
     depends_on: [postgres, registry, config, user, kafka]
     environment:
       <<: *shared
       SERVICE: application-service
+      DB_USER: fmj_application
+      DB_URL: jdbc:postgresql://postgres:5432/fmj_application
+      POSTGRES_PASSWORD: ${APPLICATION_DB_PASSWORD}
       SPRING_PROFILES_ACTIVE: application
       USERS: http://user:5001
       COMPANIES: http://company:5002
@@ -125,21 +133,22 @@ services:
       BROKER: kafka:9092
       EVENTS: "true"
   preference:
-    image: findmejob-portal:local
-    pull_policy: never
+    build: {context: ., args: {MODULE: Services/job-portal-preference-service}}
     restart: on-failure
     depends_on: [postgres, registry, config, user]
     environment:
       <<: *shared
       SERVICE: preference-service
+      DB_USER: fmj_preference
+      DB_URL: jdbc:postgresql://postgres:5432/fmj_preference
+      POSTGRES_PASSWORD: ${PREFERENCE_DB_PASSWORD}
       SPRING_PROFILES_ACTIVE: preference
       USERS: http://user:5001
       COMPANIES: http://company:5002
       JOBS: http://job:5002
       RESUMES: http://resume:5002
   ai:
-    image: findmejob-portal:local
-    pull_policy: never
+    build: {context: ., args: {MODULE: Services/job-portal-ai-service}}
     restart: on-failure
     depends_on: [postgres, registry, config, user, redis]
     environment:
@@ -154,8 +163,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
   notification:
-    image: findmejob-portal:local
-    pull_policy: never
+    build: {context: ., args: {MODULE: Services/job-portal-notification-service}}
     restart: on-failure
     depends_on: [postgres, registry, config, user, kafka, mail]
     environment:
@@ -167,9 +175,12 @@ services:
       JOBS: http://job:5002
       RESUMES: http://resume:5002
       BROKER: kafka:9092
-      SMTP_HOST: mail
-      SMTP_PORT: 1025
-      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "false"
-      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "false"
+      SMTP_HOST: ${SMTP_HOST:-mail}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-portal@example.invalid}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "${SMTP_AUTH:-false}"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "${SMTP_TLS:-false}"
 volumes:
   portal-data:

@@ -9,8 +9,10 @@ if [ "$(uname)" = Darwin ] && [ -z "${JAVA_HOME:-}" ]; then
   JAVA_HOME=$(/usr/libexec/java_home -v 21 2>/dev/null || /usr/libexec/java_home -v 22)
   export JAVA_HOME
 fi
+node scripts/databases.mjs --keys-only
 docker compose config -q
 docker compose up -d --wait postgres
+node scripts/databases.mjs
 # Only the Maven application-context test needs these two variables.
 POSTGRES_PASSWORD=$(sed -n 's/^POSTGRES_PASSWORD=//p' .env)
 JWT_SECRET=$(sed -n 's/^JWT_SECRET=//p' .env)

@@ -5,8 +5,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
 
-public class Portal {
+public class ApplicationServer {
     public static void main(String[] args) {
-        SpringApplication.run(Portal.class, args);
+        SpringApplication.run(ApplicationServer.class, args);
     }
 }

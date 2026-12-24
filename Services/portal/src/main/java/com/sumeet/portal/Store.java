@@ -9,6 +9,7 @@ import tools.jackson.databind.json.JsonMapper;
 import static org.springframework.http.HttpStatus.*;
 
 @Component
+@org.springframework.context.annotation.Profile("!ai & !notification")
 class Store {
     private final JdbcTemplate db;
     private final JsonMapper json = new JsonMapper();

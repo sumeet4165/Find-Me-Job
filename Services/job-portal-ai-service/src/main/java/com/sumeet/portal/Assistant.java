@@ -48,6 +48,7 @@ class Assistant {
             if(count==1) redis.expire(bucket,java.time.Duration.ofMinutes(2));
             if(count>8) throw new ResponseStatusException(TOO_MANY_REQUESTS);
         }
+        if(task.equals("insights")) session.require("EMPLOYER");
         if(key.isBlank()) throw new ResponseStatusException(SERVICE_UNAVAILABLE,"Gemini key missing");
         String instruction=switch(task){
             case "filters" -> "Return only JSON with keys q (one role keyword), location, mode (Remote, Hybrid or On-site), type (Full time, Part time, Internship or Contract), level, min, max (annual salary numbers). Use empty strings for unspecified filters.";
@@ -60,6 +61,7 @@ class Assistant {
             case "job" -> "Draft a clear inclusive job description with responsibilities and required skills.";
             case "cover" -> "Write a brief cover letter tailored to this job using only stated experience.";
             case "match" -> "List matching, partial and missing skills and practical steps to learn each gap.";
+            case "insights" -> "Review these aggregate hiring funnel counts and views. Suggest three concrete ways to improve posting clarity or response times. Do not assess individual applicants or fabricate trends.";
             case "screen" -> "Summarize evidence for the listed technical skills and questions to clarify. Do not rank, score, infer personal traits or recommend a hiring decision.";
             case "search" -> "Return only a single job search keyword from the request, no quotes or formatting.";
             default -> throw new ResponseStatusException(BAD_REQUEST);

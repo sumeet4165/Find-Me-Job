@@ -57,7 +57,7 @@ export function JobCard({ job }) {
           <h2>{d.title}</h2>
         </Link>
         <p>
-          {d.company} · {c?.industry || d.category}
+          {[d.company, c?.industry || d.category].filter(Boolean).join(" · ")}
         </p>
         <p>
           <MapPin /> {d.location || "Flexible"}　 <BriefcaseBusiness /> {d.type}
@@ -75,7 +75,8 @@ export function JobCard({ job }) {
             ))}
         </div>
         <p>
-          {counts[job.id] || 0} applicants　·　{d.openings || 1} openings　·　
+          {counts[job.id] || 0} applicant{counts[job.id] === 1 ? "" : "s"} ·{" "}
+          {d.openings || 1} opening{Number(d.openings || 1) === 1 ? "" : "s"} ·{" "}
           {d.views || 0} views
         </p>
       </section>

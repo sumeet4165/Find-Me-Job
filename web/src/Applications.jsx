@@ -358,6 +358,7 @@ export function Applications({ directory = false }) {
   );
 }
 export function Dashboard({ screening = false }) {
+  const [advice, setAdvice] = useState("");
   const {
       user,
       applications: apps,
@@ -457,10 +458,29 @@ export function Dashboard({ screening = false }) {
                 " views across your open roles."
               : "Create a company and publish a role to begin."}
           </div>
+          <AI
+            input={{
+              counts: m.counts,
+              awaitingReview: m.queue.length,
+              roles: open.map((j) => ({
+                views: j.data.views || 0,
+                openings: j.data.openings || 1,
+              })),
+            }}
+            task="insights"
+            set={setAdvice}
+          >
+            Generate hiring insights
+          </AI>
+          {advice && <p className="insight">{advice}</p>}
           <h2>{screening ? "Needs review" : "Recent applications"}</h2>
           <Table apps={screening ? m.queue : apps.slice(0, 6)} />
           {screening ? (
             <>
+              <h2>Employer shortlist</h2>
+              <Table
+                apps={apps.filter((a) => a.data.status === "Shortlisted")}
+              />
               <h2>Reviewed</h2>
               <Table
                 apps={apps.filter((a) => reviews.some((r) => r.owner === a.id))}

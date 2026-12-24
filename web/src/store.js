@@ -1,3 +1,4 @@
+import { generateWithRetry } from "./retry";
 import {
   configureStore,
   createSlice,
@@ -7,14 +8,18 @@ import { useSelector } from "react-redux";
 
 export async function api(path, body, method = body ? "POST" : "GET") {
   const token = sessionStorage.getItem("token");
-  const res = await fetch((import.meta.env.VITE_API_URL || "/api") + path, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: "Bearer " + token } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  const send = () =>
+    fetch((import.meta.env.VITE_API_URL || "/api") + path, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  const res = path.startsWith("/ai/")
+    ? await generateWithRetry(send)
+    : await send();
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     if (res.status === 401 && token) {

@@ -915,3 +915,40 @@ th {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.browse label.row {
+  flex-direction: row;
+  justify-content: flex-start;
+  cursor: pointer;
+}
+.browse label.row input {
+  margin: 0 4px 0 0;
+}
+.browse aside {
+  padding: 20px;
+}
+.stack > h1 {
+  margin-bottom: 6px;
+}
+#results {
+  scroll-margin-top: 110px;
+}
+h2 + p {
+  margin-top: 6px;
+}
+.listing h2 {
+  font-weight: 650;
+}
+@media (max-width: 680px) {
+  .bell .inbox {
+    max-width: calc(100vw - 20px);
+  }
+  .tools {
+    margin-inline: 0;
+  }
+  .side .links {
+    white-space: nowrap;
+  }
+  footer {
+    gap: 18px;
+  }
+}

@@ -3,7 +3,13 @@ import { Link, useParams } from "react-router-dom";
 import { usePortal, api, run, save } from "./store";
 import { AI, Field, employer, admin } from "./shared";
 import { Paper } from "./Resume";
-import { metrics, statuses, terminal } from "./insights";
+import {
+  skillCoverage,
+  fullMatchQueue,
+  metrics,
+  statuses,
+  terminal,
+} from "./insights";
 import { Bell, ArrowUpRight } from "lucide-react";
 const date = (v) => new Date(v).toLocaleString();
 export function Alerts() {
@@ -179,6 +185,7 @@ function Review({ item }) {
           </section>
           <section className="panel stack">
             <h2>Technical evidence</h2>
+            <Coverage item={item} details />
             <p>
               Check the resume before making a decision. Gemini summarizes
               stated skills.
@@ -204,6 +211,26 @@ function Review({ item }) {
     </>
   );
 }
+function Coverage({ item, details = false }) {
+  const { mine = [] } = usePortal();
+  const result = skillCoverage(item, mine);
+  if (!result) return <span>No listed skills</span>;
+  const { matched, missing, percent } = result;
+  return (
+    <div className="stack">
+      <span className="pill" title={matched.join(", ")}>
+        {percent}% · {matched.length}/{matched.length + missing.length} listed
+        skills
+      </span>
+      {details && (
+        <>
+          <p>Matched · {matched.join(", ") || "None listed"}</p>
+          <p>Verify · {missing.join(", ") || "All listed"}</p>
+        </>
+      )}
+    </div>
+  );
+}
 function Table({ apps }) {
   const { reviews = [] } = usePortal();
   return (
@@ -215,6 +242,7 @@ function Table({ apps }) {
               "Candidate",
               "Job position",
               "Status",
+              "Skill coverage",
               "Evidence",
               "Applied",
               "Action",
@@ -233,6 +261,9 @@ function Table({ apps }) {
               <td>{a.data.title}</td>
               <td>
                 <span className="pill">{a.data.status}</span>
+              </td>
+              <td>
+                <Coverage item={a} />
               </td>
               <td>{reviews.some((r) => r.owner === a.id) ? "Ready" : "—"}</td>
               <td>{a.created.slice(0, 10)}</td>
@@ -477,6 +508,13 @@ export function Dashboard({ screening = false }) {
           <Table apps={screening ? m.queue : apps.slice(0, 6)} />
           {screening ? (
             <>
+              <h2>Automatic review list · All listed skills</h2>
+              <p>
+                Exact matches between the job and resume skill lists. Experience
+                and proficiency need human review. No status changes are made
+                here.
+              </p>
+              <Table apps={fullMatchQueue(apps, mine)} />
               <h2>Employer shortlist</h2>
               <Table
                 apps={apps.filter((a) => a.data.status === "Shortlisted")}

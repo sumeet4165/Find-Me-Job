@@ -952,3 +952,10 @@ h2 + p {
     gap: 18px;
   }
 }
+.scroll {
+  min-width: 0;
+  max-width: 100%;
+}
+table .pill {
+  white-space: nowrap;
+}

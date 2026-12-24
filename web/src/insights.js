@@ -26,3 +26,39 @@ export function metrics(apps, reviews = [], now = new Date()) {
     ),
   };
 }
+
+// Only compare explicitly listed skills. Ignore free-text biographies and personal fields.
+function tokens(value) {
+  const entries = Array.isArray(value) ? value : [value];
+  return [
+    ...new Set(
+      entries
+        .flatMap((v) =>
+          String(typeof v === "string" ? v : v?.Skill || v?.name || "").split(
+            /[,;\n]/,
+          ),
+        )
+        .map((v) => v.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
+}
+export function skillCoverage(application, postings) {
+  const posting = postings.find((j) => j.id === application.data.jobId);
+  const needed = tokens(posting?.data.skills);
+  if (!needed.length) return null;
+  const stated = new Set(tokens(application.data.resume?.skills));
+  const matched = needed.filter((skill) => stated.has(skill));
+  return {
+    matched,
+    missing: needed.filter((skill) => !stated.has(skill)),
+    percent: Math.floor((100 * matched.length) / needed.length),
+  };
+}
+export function fullMatchQueue(applications, postings) {
+  return applications.filter(
+    (a) =>
+      ["Submitted", "Reviewing"].includes(a.data.status) &&
+      skillCoverage(a, postings)?.percent === 100,
+  );
+}

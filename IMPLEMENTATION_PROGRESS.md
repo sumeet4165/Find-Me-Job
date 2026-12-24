@@ -63,3 +63,5 @@ The startup script completed on this Mac with an existing Docker volume. The Rea
 - [x] All 16 Maven modules built. Six distinct PostgreSQL databases and service logins verified. Full API regression passed via nginx. Nine React pages rendered from live gateway records. Mailpit received Kafka updates. Local deployment selected.
 
 - [x] Live hiring insights passed through the rebuilt AI service and web proxy. Retry tests cover 502–504, quota and validation errors.
+
+- [x] Tested transparent skill overlap and review list isolation. Eleven React views rendered against live API data including the screening dashboard and candidate directory.

@@ -44,7 +44,7 @@ spring:
       - id: ai
         uri: ${AI_URL:http://localhost:5002}
         predicates:
-          - Path=/ai/**
+          - Path=/ai/*,/ai/index/**
         filters:
           - CircuitBreaker=ai
 eureka.client.enabled: ${CLOUD:false}

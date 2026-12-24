@@ -57,6 +57,7 @@ services:
       APPLICATION_URL: lb://application-service
       PREFERENCE_URL: lb://preference-service
       AI_URL: lb://ai-service
+      AI_STREAM_URL: http://ai:5002
   user:
     build: {context: ., args: {MODULE: Services/job-portal-user-service}}
     depends_on: {postgres: {condition: service_healthy}, registry: {condition: service_started}, config: {condition: service_healthy}}

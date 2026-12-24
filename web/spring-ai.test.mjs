@@ -81,6 +81,7 @@ if (process.env.LIVE_AI === "1") {
     .trim()
     .split("\n")
     .map((row) => JSON.parse(row));
+  console.log("Network timings", chunks.slice(0, 8), events.at(-1).error || "");
   assert.equal(events.at(-1).state, "done");
   assert(events.some((e) => e.delta));
   console.log(

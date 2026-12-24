@@ -15,9 +15,9 @@ Current phase — domain services
 
 - [ ] 00:00:00–01:05:26 Verify demo, service boundaries, communication and database design.
 - [x] 01:05:26–03:55:15 Compare existing Maven modules, shared library and user service. Verify auth from 02:04:30 and user API from 03:33:21.
-- [ ] 03:55:15 Company service
-- [ ] 05:36:47 Jobs, categories, skills and tags
-- [ ] 09:00:31 Resumes, experience, skills, education, projects and languages
+- [x] 03:55:15 Company service
+- [x] 05:36:47 Jobs, categories, skills and tags
+- [x] 09:00:31 Resumes, experience, skills, education, projects and languages
 - [ ] 13:00:01 Applications and notes
 - [ ] 15:07:03 Preferences and saved jobs
 - [ ] 15:43:34 Eureka, Config Server and gateway with JWT, routing and circuit breaker

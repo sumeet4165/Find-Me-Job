@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 const base=process.env.API || 'http://localhost:5001'
 export async function api(path,token,body,method=body?'POST':'GET',status=200){
- const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined})
+ const r=await fetch((process.env.API || (/^\/(auth|users|admin)/.test(path)?base:"http://localhost:5002"))+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined})
  const text=await r.text()
  assert.equal(r.status,status,method+' '+path+' '+r.status+' expected '+status)
  return text && r.ok ? JSON.parse(text):null

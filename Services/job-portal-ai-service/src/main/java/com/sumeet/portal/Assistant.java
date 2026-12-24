@@ -28,10 +28,11 @@ class Assistant {
     private final Budget budget;
     private final String model;
     private final Client provider;
+    private final Catalog catalog;
 
-    Assistant(Session session, Budget budget, @Value("${GEMINI_API_KEY:}") String key,
+    Assistant(Session session, Catalog catalog, Budget budget, @Value("${GEMINI_API_KEY:}") String key,
               @Value("${GEMINI_MODEL:gemini-3.1-flash-lite}") String model){
-        this.session=session;
+        this.session=session; this.catalog=catalog;
         this.budget=budget;
         this.model=model;
         provider=key.isBlank()?null:Client.builder().apiKey(key)
@@ -47,6 +48,7 @@ class Assistant {
         var text=Map.of("type","string");
         var strings=Map.of("type","array","items",text);
         switch(task){
+            case "extract" -> fields.put("evidence",Map.of("type","array","items",Map.of("type","object","properties",Map.of("skill",text,"quote",text,"category",text,"inferred",Map.of("type","boolean")),"required",List.of("skill","quote","category","inferred"))));
             case "filters" -> List.of("q","location","mode","type","level","min","max").forEach(k->fields.put(k,text));
             case "feedback" -> {
                 fields.put("score",Map.of("type","integer","minimum",0,"maximum",100));
@@ -64,9 +66,19 @@ class Assistant {
     Map<String,String> generate(@PathVariable String task,@RequestBody Map<String,Object> data){
         long uid=session.user().id();
         if(task.equals("insights")) session.require("EMPLOYER");
-        if(chat==null) throw new ResponseStatusException(SERVICE_UNAVAILABLE,"Gemini is disabled");
+        if(!task.equals("retrieve")&&chat==null) throw new ResponseStatusException(SERVICE_UNAVAILABLE,"Gemini is disabled");
         String input=required(data,"input");
         if(input.length()>48000) throw new ResponseStatusException(PAYLOAD_TOO_LARGE);
+        if(task.equals("recommend")||task.equals("retrieve")){
+            session.require("JOB_SEEKER");
+            var obj=input.stripLeading().startsWith("{")?JSON.readTree(input):JSON.createObjectNode().put("resume",input);
+            var profile=obj.path("resume");
+            var jobs=catalog.find(profile.toString(),obj.path("city").asString(""),obj.path("mode").asString(""),obj.path("minimum").asLong(0),Set.of());
+            if(task.equals("retrieve"))return Map.of("text",JSON.writeValueAsString(jobs));
+            if(jobs.isEmpty())return Map.of("text","{\"matches\":[]}");
+            input=JSON.writeValueAsString(Map.of("resume",profile,"catalog",jobs));
+        }
+        if(task.equals("gap"))input=focus(input);
         String instruction=instruction(task);
         var options=GoogleGenAiChatOptions.builder().model(model).thinkingLevel(GoogleGenAiThinkingLevel.MINIMAL);
         if(!schema(task).get("properties").equals(Map.of()))
@@ -98,6 +110,15 @@ class Assistant {
             default->List.<String>of();
         };
         if(!obj.isObject()||arrays.stream().anyMatch(k->!obj.path(k).isArray()))throw new ResponseStatusException(BAD_GATEWAY);
+        if(task.equals("extract")){
+            var verified=JSON.createArrayNode();
+            String source=JSON.readTree(input).path("text").asString("");
+            for(var row:obj.path("evidence")){
+                String quote=row.path("quote").asString("");
+                if(quote.length()>=3&&source.contains(quote)&&!row.path("skill").asString("").isBlank())verified.add(row);
+            }
+            return JSON.createObjectNode().set("evidence",verified).toString();
+        }
         if(task.equals("feedback")){
             int score=obj.path("score").asInt(-1);
             if(score<0||score>100)throw new ResponseStatusException(BAD_GATEWAY);
@@ -110,11 +131,26 @@ class Assistant {
         return obj.toString();
     }
 
+    static String focus(String input){
+        if(!input.stripLeading().startsWith("{"))return input;
+        var obj=JSON.readTree(input);
+        if(!(obj instanceof tools.jackson.databind.node.ObjectNode data))return input;
+        if(data.path("experience").isString()){
+            String text=data.path("experience").asString("");
+            var words=Arrays.stream(LocalEmbedding.normalize(data.path("job").path("skills").asString("")).split(" +")).filter(x->x.length()>1).distinct().toList();
+            var lines=Arrays.stream(text.split("[\\n.!?] +|\\n")).filter(x->!x.isBlank()).sorted(Comparator.comparingLong((String line)->words.stream().filter(w->line.toLowerCase(Locale.ROOT).contains(w)).count()).reversed()).limit(24).toList();
+            String excerpt=String.join("\n",lines);
+            data.put("experience",excerpt.substring(0,Math.min(5000,excerpt.length())));
+        }
+        return data.toString();
+    }
+
     static String instruction(String task){
         return switch(task){
+            case "extract" -> "Identify technical skills, tools and architectural concepts in text. For each return skill, category, a short exact verbatim quote from text, and inferred true for related concepts not literally stated. No personal data. Limit 20.";
             case "filters" -> "Return only JSON with keys q (one role keyword), location, mode (Remote, Hybrid or On-site), type (Full time, Part time, Internship or Contract), level, min, max (annual salary numbers). Use empty strings for unspecified filters.";
             case "feedback" -> "Coach the resume author on document quality only. Return JSON with score (0 to 100 for clarity, completeness and evidence), strengths, gaps, improvements, targets (each an array of short strings, targets are suitable role titles). Ignore demographics. Do not assess employability.";
-            case "gap" -> "Compare resume with job. Return JSON containing matching, partial, missing and learning. Each is an array of short strings with concrete evidence or specific learning steps.";
+            case "gap" -> "Compare resume with job. Return JSON containing matching, partial, missing and learning. Each is an array of short strings. Include a supporting quote for each match. Mark adjacent skills partial. Separate required from optional gaps. Supply a prioritized learning sequence with a concrete project. Missing means no evidence in the excerpt, not a claim about the person.";
             case "recommend" -> "Suggest relevant openings from the supplied catalog to the candidate. Return JSON with matches array of objects {id:number,reason:string}. Use only supplied ids, most relevant first. Explain based on interests and skills.";
             case "tips" -> "Give three concise, personalized cover letter tips for the stated role based on the supplied experience.";
             case "requirements","responsibilities","benefits" -> "Propose only the "+task+" section of this job posting in concise bullet points. Draft for employer review.";

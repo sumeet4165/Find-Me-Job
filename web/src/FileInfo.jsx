@@ -12,8 +12,8 @@ export function FileInfo({ cv }) {
   return (
     <div className="fileInfo">
       <p>
-        Running an AI tool sends detected skills and extracted text to Google
-        Gemini. The file stays private.
+        Choosing a Gemini action sends detected skills and extracted text to
+        Google Gemini. The file stays private.
       </p>
       <details>
         <summary>Preview text and detected skills</summary>

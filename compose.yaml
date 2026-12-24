@@ -147,10 +147,21 @@ services:
       COMPANIES: http://company:5002
       JOBS: http://job:5002
       RESUMES: http://resume:5002
+  vectors:
+    image: pgvector/pgvector:pg16
+    command: ["postgres", "-c", "shared_buffers=16MB", "-c", "max_connections=12", "-c", "work_mem=1MB"]
+    environment:
+      POSTGRES_DB: retrieval
+      POSTGRES_PASSWORD: ${VECTOR_DB_PASSWORD:?run node scripts/databases.mjs --keys-only}
+    volumes: ["ai-index:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d retrieval"]
+      interval: 4s
+      retries: 20
   ai:
     build: {context: ., args: {MODULE: Services/job-portal-ai-service}}
     restart: on-failure
-    depends_on: [postgres, registry, config, user, redis]
+    depends_on: [postgres, registry, config, user, redis, vectors, kafka]
     environment:
       <<: *shared
       SERVICE: ai-service
@@ -160,6 +171,13 @@ services:
       JOBS: http://job:5002
       RESUMES: http://resume:5002
       CACHE: redis
+      DB_URL: jdbc:postgresql://vectors:5432/retrieval
+      DB_USER: postgres
+      POSTGRES_PASSWORD: ${VECTOR_DB_PASSWORD}
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 2
+      BROKER: kafka:9092
+      APPLICATIONS: http://application:5002
+      PREFERENCES: http://preference:5002
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
   notification:
@@ -183,4 +201,5 @@ services:
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "${SMTP_AUTH:-false}"
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "${SMTP_TLS:-false}"
 volumes:
+  ai-index:
   portal-data:

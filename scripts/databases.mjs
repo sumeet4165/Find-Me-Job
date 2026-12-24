@@ -4,7 +4,7 @@ import {appendFileSync,readFileSync} from 'node:fs'
 import {randomBytes} from 'node:crypto'
 const env=readFileSync('.env','utf8')
 const services=['company','job','resume','application','preference','user']
-for(const service of services){
+for(const service of [...services,'vector']){
  const key=service.toUpperCase()+'_DB_PASSWORD'
  if(!new RegExp('^'+key+'=','m').test(env))appendFileSync('.env','\n'+key+'='+randomBytes(32).toString('hex')+'\n',{mode:0o600})
 }

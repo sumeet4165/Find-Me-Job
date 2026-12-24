@@ -1,3 +1,4 @@
+import { Suggest } from "./Suggest";
 import { FileInfo } from "./FileInfo";
 import { UploadResume, Document } from "./Documents";
 import React, { useState, useEffect } from "react";
@@ -361,6 +362,7 @@ export function Resumes() {
   );
 }
 const tasks = {
+  extract: ["Skill evidence", Sparkles],
   analyze: ["Resume analyzer", FileText],
   cover: ["Cover letter builder", PenLine],
   gap: ["Skill gap analyzer", Target],
@@ -371,6 +373,7 @@ export function Tools() {
   const { jobs, companies, resumes: all = [] } = usePortal(),
     resumes = all,
     [params] = useSearchParams();
+  const [prefs, update] = useState({ city: "", mode: "", minimum: "" });
   const task = params.get("task"),
     [cv, select] = useState(params.get("cv") || ""),
     [job, choose] = useState(""),
@@ -458,28 +461,106 @@ export function Tools() {
       ) : (
         <>
           <FileInfo cv={r.data} />
+          {task === "recommend" && (
+            <section className="panel stack">
+              <h2>Match preferences</h2>
+              <p>
+                Search all current openings locally. Gemini can explain the five
+                closest results.
+              </p>
+              <Suggest
+                label="City"
+                placeholder="Any city"
+                value={prefs.city}
+                onChange={(city) => {
+                  set(null);
+                  update({ ...prefs, city });
+                }}
+              />
+              <Fields
+                fields={{
+                  mode: ["Work mode", ["", "Remote", "Hybrid", "On-site"]],
+                  minimum: ["Minimum annual salary (₹)", "number"],
+                }}
+                data={prefs}
+                set={(v) => {
+                  set(null);
+                  update(v);
+                }}
+              />
+              <button
+                disabled={!!r.data.fileName && !r.data.parsed}
+                onClick={() =>
+                  run(async () => {
+                    const response = await api("/ai/retrieve", {
+                      input: JSON.stringify({
+                        resume: evidence(r.data),
+                        ...prefs,
+                      }),
+                    });
+                    set({
+                      matches: JSON.parse(response.text).map((x) => ({
+                        id: x.id,
+                        reason:
+                          "Local match · " +
+                          [x.mode, x.location, x.skills]
+                            .filter(Boolean)
+                            .join(" · "),
+                      })),
+                    });
+                  })
+                }
+              >
+                Find matches without Gemini
+              </button>
+            </section>
+          )}
+          {task === "extract" && (
+            <p>
+              Check the quoted evidence before adding any inferred skills to
+              your resume.
+            </p>
+          )}
           <AI
             key={r.id + ":" + role?.id + task}
             cv={r.data}
             task={task === "analyze" ? "feedback" : task}
-            input={{
-              resume: evidence(r.data),
-              job: needsJob ? role?.data : undefined,
-              catalog:
-                task === "recommend"
-                  ? active.slice(0, 40).map(({ id, data: d }) => ({
-                      id,
-                      title: d.title,
-                      skills: d.skills,
-                      location: d.location,
-                    }))
-                  : undefined,
-            }}
+            input={
+              task === "extract"
+                ? {
+                    text: r.data.fileName
+                      ? r.data.experience
+                      : JSON.stringify(evidence(r.data)),
+                  }
+                : {
+                    resume: evidence(r.data),
+                    job: needsJob ? role?.data : undefined,
+                    ...(task === "recommend" ? prefs : {}),
+                  }
+            }
             set={(s) => set(task === "cover" ? s : JSON.parse(s))}
           >
-            Generate
+            {task === "recommend"
+              ? "Explain matches with Gemini"
+              : task === "extract"
+                ? "Find evidence with Gemini"
+                : "Generate"}
           </AI>
         </>
+      )}
+      {task === "extract" && out?.evidence && (
+        <div className="grid">
+          {!out.evidence.length && <p>No verifiable excerpts found.</p>}
+          {out.evidence.map((v, i) => (
+            <article key={i} className="panel stack">
+              <span className="pill">
+                {v.category} · {v.inferred ? "Inferred" : "Stated"}
+              </span>
+              <h2>{v.skill}</h2>
+              <p>“{v.quote}”</p>
+            </article>
+          ))}
+        </div>
       )}
       {out && task === "cover" && typeof out === "string" && (
         <>

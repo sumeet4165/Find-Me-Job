@@ -38,3 +38,5 @@ Spring AI checks use the running demo stack. Run `node web/spring-ai.test.mjs` a
 Run `node web/ai-ui.test.mjs` with Chrome installed to check live admin metrics, local retrieval and the coach UI with simulated history and generation. The simulated history keeps the demo conversation intact. Set `LIVE_AI=1` to also draft a synthetic employer listing through Gemini without publishing it. The test reports observed editor text lengths. The number of intermediate renders depends on the model, network and browser.
 
 Run `node web/stream.test.mjs` without services or API keys to verify split UTF-8 data, paced rendering, reduced motion and interrupted streams.
+
+Run `node web/laptop.test.mjs` with Chrome and the local demo stack. It uses synthetic letter text to exercise editing, focus mode, restore, reload and handoff to an unapplied job without submitting. It checks for horizontal clipping on role pages at laptop and phone widths. Keep any optional SHOTS directory private and outside Git.

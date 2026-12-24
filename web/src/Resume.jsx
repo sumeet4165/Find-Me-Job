@@ -105,25 +105,27 @@ function Editor({ record, close }) {
           close();
         }}
       >
-        <Fields
-          data={data}
-          set={set}
-          fields={{
-            name: ["Resume label", "text", true],
-            template: ["Template", templates],
-            fullName: "Full name",
-            headline: "Professional title",
-            contact: "Email",
-            phone: "Phone",
-            city: "Location",
-            website: "Portfolio",
-            summary: ["Summary", "area"],
-          }}
-        />
+        <div className="fieldPairs">
+          <Fields
+            data={data}
+            set={set}
+            fields={{
+              name: ["Resume label", "text", true],
+              template: ["Template", templates],
+              fullName: "Full name",
+              headline: "Professional title",
+              contact: "Email",
+              phone: "Phone",
+              city: "Location",
+              website: "Portfolio",
+              summary: ["Summary", "area"],
+            }}
+          />
+        </div>
         <AI
           task="resume"
           input={evidence(data)}
-          set={(summary) => set({ ...data, summary })}
+          set={(summary) => set((current) => ({ ...current, summary }))}
         >
           Draft summary
         </AI>
@@ -183,6 +185,9 @@ export function Resumes() {
     [item, edit] = useState(null),
     [preview, view] = useState(null),
     [copied, copy] = useState(null);
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [!!item, !!preview]);
   const create = (template) =>
     edit({
       data: {
@@ -406,7 +411,19 @@ export function Tools() {
             <Link key={k} className="panel stack" to={"/tools?task=" + k}>
               <Icon />
               <h2>{name}</h2>
-              <span>Try now →</span>
+              <p>
+                {
+                  {
+                    extract: "See the lines that support each skill.",
+                    analyze: "Check clarity, strengths and missing details.",
+                    cover: "Write or refine a letter for an opening.",
+                    gap: "Compare your experience with a role.",
+                    recommend:
+                      "Find openings that fit your skills and preferences.",
+                    feedback: "Plan improvements and explore target roles.",
+                  }[k]
+                }
+              </p>
             </Link>
           ))}
         </div>
@@ -422,7 +439,7 @@ export function Tools() {
     return <Builder resumes={resumes} jobs={active} selected={r} />;
   const needsJob = ["gap", "cover"].includes(task);
   return (
-    <section className="stack">
+    <section className="stack toolPage">
       <Link to="/tools">← All AI tools</Link>
       <h1>{tasks[task][0]}</h1>
       {!r.data.fileName && task !== "gap" && (

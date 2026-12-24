@@ -112,7 +112,10 @@ try {
             (el) => el.scrollWidth - el.clientWidth,
           ),
         ]);
-        if (Math.max(...widths) > 1) console.log(role, path, width, widths);
+        assert(
+          Math.max(...widths) <= 1,
+          role + " " + path + " overflow at " + width + " " + widths,
+        );
       }
       await p.setViewportSize({ width: 1280, height: 720 });
     }

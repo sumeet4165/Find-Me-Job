@@ -162,6 +162,10 @@ function Jobs({ savedOnly }) {
     f,
     sort,
   );
+  const salaryCeiling = Math.max(
+    500000,
+    ...jobs.map((j) => +j.data.salaryMax || 0),
+  );
   const pages = Math.max(1, Math.ceil(result.length / 8)),
     current = Math.min(page, pages);
   const options = {
@@ -452,14 +456,22 @@ function Jobs({ savedOnly }) {
               {f[k] ? "₹" + Number(f[k]).toLocaleString("en-IN") : "Any"}
               <input
                 type="range"
-                min="0"
-                max={Math.max(
-                  500000,
-                  ...jobs.map((j) => +j.data.salaryMax || 0),
-                )}
+                min={k === "max" ? 1000 : 0}
+                max={salaryCeiling}
                 step="1000"
-                value={f[k] || 0}
-                onChange={(e) => set({ ...f, [k]: +e.target.value || "" })}
+                value={f[k] || (k === "max" ? salaryCeiling : 0)}
+                onChange={(e) => {
+                  const value = Number(e.target.value);
+                  const next = {
+                    ...f,
+                    [k]: (k === "max" ? value === salaryCeiling : !value)
+                      ? ""
+                      : value,
+                  };
+                  if (k === "min" && +f.max && value > +f.max) next.max = value;
+                  if (k === "max" && value < +f.min) next.min = value;
+                  set(next);
+                }}
               />
             </label>
           ))}
@@ -489,7 +501,7 @@ export function Gap({ job, initial = "", onSelect }) {
   )?.data;
   if (!cv) return <Link to="/resumes">Create a resume to compare skills</Link>;
   return (
-    <div className="insight stack">
+    <div className="insight stack gapTool">
       <h2>AI skill gap analysis</h2>
       <FileInfo cv={cv} />
       <div className="row">
@@ -547,7 +559,7 @@ function Details() {
   return (
     <>
       <Link to="/">← Back to jobs</Link>
-      <div className="columns">
+      <div className="columns jobDetails">
         <section className="stack">
           <JobCard job={job} />
           {user?.role === seeker && <Gap job={d} />}

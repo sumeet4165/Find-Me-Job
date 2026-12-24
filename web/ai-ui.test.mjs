@@ -35,7 +35,7 @@ try {
       await page.goto(base + "/jobs");
       await page.getByRole("button", { name: "Create job" }).click();
       await page
-        .getByLabel("Job title", { exact: true })
+        .getByLabel(/^Job title/)
         .fill("Senior Java Engineer for distributed systems");
       await page
         .getByLabel("Skills", { exact: true })

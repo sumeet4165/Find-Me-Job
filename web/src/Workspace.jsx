@@ -56,6 +56,16 @@ function ManageJobs() {
         .includes(query.toLowerCase().trim()),
   );
   const [job, edit] = useState(null);
+  React.useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [job?.id, !!job]);
+  function updateDraft(key, value) {
+    edit((current) =>
+      current && current.id === job?.id
+        ? { ...current, data: { ...current.data, [key]: value } }
+        : current,
+    );
+  }
   if (!company)
     return (
       <Link className="btn" to="/company">
@@ -74,16 +84,18 @@ function ManageJobs() {
     );
     if (status === "Draft") notify("Draft saved");
     edit(null);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
   if (job)
     return (
       <Form
+        className="postingForm"
         title={job.id ? "Edit job" : "Post a role"}
         action={data.status === "Closed" ? "Close posting" : "Publish now"}
         submit={() => publish(data.status === "Closed" ? "Closed" : "Open")}
       >
-        <div className="insight">
-          <b>Completion checklist</b>
+        <div className="insight checklist">
+          <b>Posting checklist</b>
           <div className="row">
             {[
               "title",
@@ -95,40 +107,48 @@ function ManageJobs() {
               "location",
               "salaryMin",
             ].map((k) => (
-              <span key={k}>
-                {data[k] ? "✓" : "○"} {k}
+              <span key={k} className={data[k] ? "checked" : ""}>
+                {data[k] ? "✓" : "○"}{" "}
+                {{
+                  salaryMin: "Minimum salary",
+                  type: "Job type",
+                  mode: "Work mode",
+                  level: "Experience",
+                }[k] || k[0].toUpperCase() + k.slice(1)}
               </span>
             ))}
           </div>
           Use a clear title and separate essential skills from optional
           benefits. Check AI drafts before publishing.
         </div>
-        <Fields
-          data={data}
-          set={set}
-          fields={{
-            title: ["Job title", "text", true],
-            category: "Category",
-            location: "Location",
-            mode: ["Work mode", modes],
-            type: [
-              "Employment",
-              ["Full time", "Part time", "Contract", "Internship"],
-            ],
-            level: [
-              "Experience level",
-              ["", "Entry", "Junior", "Mid", "Senior", "Lead", "Executive"],
-            ],
-            skills: "Skills",
-            tags: "Tags",
-            salaryMin: ["Minimum annual salary", "number"],
-            salaryMax: ["Maximum annual salary", "number"],
-            salary: "Salary display and currency",
-            openings: ["Openings", "number"],
-            deadline: ["Deadline", "date"],
-            status: ["Status", ["Open", "Closed", "Draft"]],
-          }}
-        />
+        <div className="fieldPairs">
+          <Fields
+            data={data}
+            set={set}
+            fields={{
+              title: ["Job title", "text", true],
+              category: "Category",
+              location: "Location",
+              mode: ["Work mode", modes],
+              type: [
+                "Employment",
+                ["Full time", "Part time", "Contract", "Internship"],
+              ],
+              level: [
+                "Experience level",
+                ["", "Entry", "Junior", "Mid", "Senior", "Lead", "Executive"],
+              ],
+              skills: "Skills",
+              tags: "Tags",
+              salaryMin: ["Minimum annual salary", "number"],
+              salaryMax: ["Maximum annual salary", "number"],
+              salary: "Salary display and currency",
+              openings: ["Openings", "number"],
+              deadline: ["Deadline", "date"],
+              status: ["Status", ["Open", "Closed", "Draft"]],
+            }}
+          />
+        </div>
         {["category", "skills", "tags"].map((k) => (
           <datalist key={k} id={k}>
             {metadata
@@ -138,10 +158,11 @@ function ManageJobs() {
               ))}
           </datalist>
         ))}
+        <h3>Describe the role</h3>
         <AI
           task="job"
           input={data}
-          set={(description) => set({ ...data, description })}
+          set={(description) => updateDraft("description", description)}
         >
           Draft job description
         </AI>
@@ -165,23 +186,25 @@ function ManageJobs() {
                 skills: data.skills,
               }}
               task={k}
-              set={(v) => set({ ...data, [k]: v })}
+              set={(v) => updateDraft(k, v)}
             >
               Draft {k} from title
             </AI>
           </React.Fragment>
         ))}
-        <button
-          type="button"
-          className="soft"
-          disabled={!data.title?.trim()}
-          onClick={() => run(() => publish("Draft"))}
-        >
-          Save as draft
-        </button>
-        <button type="button" className="soft" onClick={() => edit(null)}>
-          Cancel
-        </button>
+        <div className="row">
+          <button
+            type="button"
+            className="soft"
+            disabled={!data.title?.trim()}
+            onClick={() => run(() => publish("Draft"))}
+          >
+            Save as draft
+          </button>
+          <button type="button" className="soft" onClick={() => edit(null)}>
+            Cancel
+          </button>
+        </div>
       </Form>
     );
   return (
@@ -223,7 +246,13 @@ function ManageJobs() {
           <span className="pill" data-stage={j.data.status}>
             {j.data.status}
           </span>
-          <button className="soft" onClick={() => edit(j)}>
+          <button
+            className="soft"
+            onClick={() => {
+              edit(j);
+              window.scrollTo({ top: 0, behavior: "instant" });
+            }}
+          >
             Edit
           </button>
         </div>

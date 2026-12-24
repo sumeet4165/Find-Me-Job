@@ -133,7 +133,7 @@ function Review({ item }) {
         {d.name} · {d.title}
       </h1>
       <p>{d.email}</p>
-      <div className="columns">
+      <div className="columns applicantDetail">
         <section className="stack">
           <div className="panel stack">
             <h2>Application details</h2>
@@ -144,7 +144,7 @@ function Review({ item }) {
             </p>
             <p>{d.additional}</p>
             <b>Cover letter</b>
-            <p>{d.cover || "No letter attached"}</p>
+            <p className="letterRead">{d.cover || "No letter attached"}</p>
           </div>
           <div className="panel stack">
             <h2>Internal notes</h2>
@@ -325,7 +325,7 @@ function Coverage({ item, details = false }) {
 function Table({ apps }) {
   const { reviews = [] } = usePortal();
   return (
-    <div className="panel scroll">
+    <div className="panel scroll applicants">
       <table>
         <thead>
           <tr>
@@ -345,23 +345,28 @@ function Table({ apps }) {
         <tbody>
           {apps.map((a) => (
             <tr key={a.id}>
-              <td>
+              <td data-label="Candidate">
                 <b>{a.data.name}</b>
                 <p>{a.data.email}</p>
               </td>
-              <td>{a.data.title}</td>
-              <td>
+              <td data-label="Job position">{a.data.title}</td>
+              <td data-label="Status">
                 <span className="pill" data-stage={a.data.status}>
                   {a.data.status}
                 </span>
               </td>
-              <td>
+              <td data-label="Skill coverage">
                 <Coverage item={a} />
               </td>
-              <td>{reviews.some((r) => r.owner === a.id) ? "Ready" : "—"}</td>
-              <td>{a.created.slice(0, 10)}</td>
-              <td>
-                <Link to={"/applications/" + a.id}>
+              <td data-label="Evidence">
+                {reviews.some((r) => r.owner === a.id) ? "Ready" : "—"}
+              </td>
+              <td data-label="Applied">{a.created.slice(0, 10)}</td>
+              <td data-label="Action">
+                <Link
+                  aria-label={"Review " + a.data.name + " for " + a.data.title}
+                  to={"/applications/" + a.id}
+                >
                   Review <ArrowUpRight />
                 </Link>
               </td>

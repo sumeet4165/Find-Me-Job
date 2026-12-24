@@ -47,7 +47,15 @@ function Field({
   };
   return (
     <label>
-      {label}
+      <span>
+        {label}
+        {required && (
+          <span className="required" aria-hidden="true">
+            {" "}
+            *
+          </span>
+        )}
+      </span>
       {options ? (
         <select {...props}>
           {options.map((o) => (
@@ -105,12 +113,13 @@ function Form({
   submit,
   title,
   locked = false,
+  className = "",
   action = "Save changes",
 }) {
   const [busy, setBusy] = useState(false);
   return (
     <form
-      className="panel stack"
+      className={"panel stack " + className}
       onSubmit={(e) => {
         e.preventDefault();
         if (busy || locked) return;

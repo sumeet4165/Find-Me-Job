@@ -99,3 +99,5 @@ The demo informed the UI and features. Candidate percentages show exact skill ov
 - [x] Verified long synthetic draft, focus mode, restore after clearing, reload and job-specific handoff in Chrome. The layout audit also identified horizontal table scrolling on smaller displays.
 
 - [x] Verified responsive layouts and draft editing in Chrome across three roles. Production build and live synthetic Gemini draft passed.
+
+- [x] Seven AI tests passed. Live portal returned all three quick lookups without provider attempts and one synthetic advice request followed by a cache hit.

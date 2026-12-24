@@ -36,7 +36,7 @@ class Assistant {
         this.budget=budget;
         this.model=model;
         provider=key.isBlank()?null:Client.builder().apiKey(key)
-            .httpOptions(com.google.genai.types.HttpOptions.builder().timeout(26000).retryOptions(com.google.genai.types.HttpRetryOptions.builder().attempts(1)).build()).build();
+            .httpOptions(com.google.genai.types.HttpOptions.builder().timeout(35000).retryOptions(com.google.genai.types.HttpRetryOptions.builder().attempts(1)).build()).build();
         chat=provider==null?null:ChatClient.create(GoogleGenAiChatModel.builder()
             .genAiClient(provider).options(GoogleGenAiChatOptions.builder().model(model).build())
             .retryTemplate(new RetryTemplate(RetryPolicy.builder().maxRetries(0).build())).build());

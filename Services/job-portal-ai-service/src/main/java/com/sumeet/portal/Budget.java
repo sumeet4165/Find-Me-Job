@@ -22,12 +22,12 @@ class Budget {
         var clock=meters.timer("generation");
         var usage=redis.opsForValue().get("ai:v2:limit:daily:"+System.currentTimeMillis()/86400000);
         var counts=new TreeMap<String,Long>();tasks.forEach((name,count)->counts.put(name,count.sum()));
-        return Map.of("requests",calls.sum()+hits.sum(),"cached",hits.sum(),"failures",failures.sum(),
+        return Map.of("requests",calls.sum()+hits.sum()+local.sum(),"provider",calls.sum(),"cached",hits.sum(),"failures",failures.sum(),
             "tokens",tokens.sum(),"tasks",counts,"daily",usage==null?"0":usage,
             "averageMs",Math.round(clock.mean(java.util.concurrent.TimeUnit.MILLISECONDS)),
             "indexed",meters.counter("index.jobs").count(),"profiles",meters.counter("index.resumes").count());
     }
-    final LongAdder hits=new LongAdder(),calls=new LongAdder(),failures=new LongAdder(),tokens=new LongAdder();
+    final LongAdder local=new LongAdder(),hits=new LongAdder(),calls=new LongAdder(),failures=new LongAdder(),tokens=new LongAdder();
     Budget(StringRedisTemplate redis){this.redis=redis;}
 
     void limit(String who,int max,long seconds){

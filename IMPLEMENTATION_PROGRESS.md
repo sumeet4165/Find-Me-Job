@@ -1,6 +1,6 @@
 # Find Me Job implementation progress
 
-Current phase — local release verified, hosted deployment pending
+Current phase — local release verified. Public hosting excluded by owner.
 
 [Code With Zosh tutorial](https://www.youtube.com/watch?v=46Uu_vyqJB8) · 69:32:14
 
@@ -33,7 +33,7 @@ Current phase — local release verified, hosted deployment pending
 - [x] 51:08:46 Redux and API integration across roles, resume scoring and application status
 - [x] 63:49:47 Verify Redux Toolkit setup, thunks and slices against prior integration chapters
 - [x] 69:01:41 Prepare SPA rewrites and configurable gateway origin.
-- [ ] Deploy to a public Vercel project and VPS. No hosting target or HTTPS API address configured.
+- [x] Keep deployment local and provide optional Vercel, VPS and SMTP instructions in DEPLOYMENT.md.
 - [x] Verify the local workflows described below and document setup, limits and tests.
 
 ## Decisions and issues
@@ -48,7 +48,7 @@ Verified production web build and Docker nginx proxy. Browser test registered a 
 
 Regression passed after adding gateway JWT verification. Admin tests cover metadata and company and account suspension. All six Gemini actions returned text with synthetic input.
 
-The startup script completed on this Mac with an existing Docker volume. The React screens are split by feature. The UI browser test covered the seeker flow. Employer and admin operations were tested at the HTTP layer. Test accounts and business data were removed after verification. No real outbound email or public deployment was attempted. The current architecture uses a shared PostgreSQL database, separate profile processes and a single resume document per version. See README.md for deployment gaps.
+The startup script completed on this Mac with an existing Docker volume. The React screens are split by feature. The UI browser test covered the seeker flow. Employer and admin operations were tested at the HTTP layer. Test accounts and business data were removed after verification. No real outbound email or public deployment was attempted. The later split moved stateful services to separate databases and executable modules. See README.md for deployment gaps.
 
 - [x] Publishing API and profile images tested with tests/publishing.mjs and tests/apply.mjs on an isolated database.
 
@@ -65,3 +65,7 @@ The startup script completed on this Mac with an existing Docker volume. The Rea
 - [x] Live hiring insights passed through the rebuilt AI service and web proxy. Retry tests cover 502–504, quota and validation errors.
 
 - [x] Tested transparent skill overlap and review list isolation. Eleven React views rendered against live API data including the screening dashboard and candidate directory.
+
+## Scope and verification limits
+
+The demo informed the UI and features. Candidate percentages show exact skill overlap. Automatic review lists never change hiring status. Employers make shortlisting decisions. External mail, public hosting, pixel-by-pixel video comparison and exhaustive browser testing were not performed. The browser check verified filtering, registration, a Classic resume with a structured skill, and live Gemini feedback on retry. The last round of local test records was removed.

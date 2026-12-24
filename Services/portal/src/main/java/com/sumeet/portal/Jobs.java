@@ -38,6 +38,11 @@ class Jobs {
     }
 
     private Map<String,Object> validate(Map<String,Object> body){
+        validateFields(body,"title description companyId company location mode type level skills tags salary openings deadline category status");
+        String date = Objects.toString(body.get("deadline"),"");
+        if (!date.isBlank()) java.time.LocalDate.parse(date);
+        if (!Objects.toString(body.get("openings"),"").isBlank() && Integer.parseInt(body.get("openings").toString()) < 1)
+            throw new ResponseStatusException(BAD_REQUEST, "Specify a positive number of openings");
         required(body,"title");
         required(body,"description");
         long companyId=Long.parseLong(Objects.toString(body.get("companyId"),""));
@@ -53,6 +58,7 @@ class Jobs {
     @PostMapping("/metadata")
     Item metadata(@RequestBody Map<String,Object> body){
         session.require("ADMIN");
+        validateFields(body,"name type");
         String type=required(body,"type");
         if(!Set.of("category","tag","skill").contains(type)) throw new ResponseStatusException(BAD_REQUEST);
         return db.add("metadata",0,type+":"+required(body,"name").toLowerCase(),body);

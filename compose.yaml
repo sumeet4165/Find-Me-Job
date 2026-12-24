@@ -49,6 +49,7 @@ services:
       CONFIG_URL: http://config:8888
       SPRING_APPLICATION_JSON: '{"eureka":{"client":{"serviceUrl":{"defaultZone":"http://registry:8761/eureka/"}},"instance":{"preferIpAddress":true}}}'
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+      JWT_SECRET: ${JWT_SECRET:?required}
       USER_URL: lb://user-service
       COMPANY_URL: lb://company-service
       JOB_URL: lb://job-service
@@ -70,6 +71,8 @@ services:
         POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
   company:
     build: {context: ., args: {MODULE: Services/portal}}
+    image: findmejob-portal:local
+    pull_policy: never
     restart: on-failure
     depends_on: [postgres, registry, config, user]
     environment:
@@ -81,7 +84,8 @@ services:
       JOBS: http://job:5002
       RESUMES: http://resume:5002
   job:
-    build: {context: ., args: {MODULE: Services/portal}}
+    image: findmejob-portal:local
+    pull_policy: never
     restart: on-failure
     depends_on: [postgres, registry, config, user]
     environment:
@@ -93,7 +97,8 @@ services:
       JOBS: http://job:5002
       RESUMES: http://resume:5002
   resume:
-    build: {context: ., args: {MODULE: Services/portal}}
+    image: findmejob-portal:local
+    pull_policy: never
     restart: on-failure
     depends_on: [postgres, registry, config, user]
     environment:
@@ -105,7 +110,8 @@ services:
       JOBS: http://job:5002
       RESUMES: http://resume:5002
   application:
-    build: {context: ., args: {MODULE: Services/portal}}
+    image: findmejob-portal:local
+    pull_policy: never
     restart: on-failure
     depends_on: [postgres, registry, config, user, kafka]
     environment:
@@ -119,7 +125,8 @@ services:
       BROKER: kafka:9092
       EVENTS: "true"
   preference:
-    build: {context: ., args: {MODULE: Services/portal}}
+    image: findmejob-portal:local
+    pull_policy: never
     restart: on-failure
     depends_on: [postgres, registry, config, user]
     environment:
@@ -131,7 +138,8 @@ services:
       JOBS: http://job:5002
       RESUMES: http://resume:5002
   ai:
-    build: {context: ., args: {MODULE: Services/portal}}
+    image: findmejob-portal:local
+    pull_policy: never
     restart: on-failure
     depends_on: [postgres, registry, config, user, redis]
     environment:
@@ -146,7 +154,8 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
   notification:
-    build: {context: ., args: {MODULE: Services/portal}}
+    image: findmejob-portal:local
+    pull_policy: never
     restart: on-failure
     depends_on: [postgres, registry, config, user, kafka, mail]
     environment:

@@ -20,6 +20,7 @@ class Companies {
 
     @PostMapping Item create(@RequestBody Map<String,Object> body){
         long owner=session.require("EMPLOYER");
+        validateFields(body,"name website industry location about active");
         required(body,"name");
         body.put("active",true);
         return db.add("company",owner,"profile",body);
@@ -33,6 +34,7 @@ class Companies {
             return db.update("company",id,company.data());
         }
         company.check(session.require("EMPLOYER"));
+        validateFields(body,"name website industry location about active");
         required(body,"name");
         body.put("active",company.data().get("active"));
         return db.update("company",id,body);

@@ -34,6 +34,7 @@ class Resumes {
     }
 
     private Map<String,Object> score(Map<String,Object> data){
+        validateFields(data,"name contact summary experience education skills projects languages certifications awards primary score");
         required(data,"name");
         var fields=List.of("name","contact","summary","experience","education","skills","projects","languages","certifications","awards");
         data.put("score",10*fields.stream().filter(k->!Objects.toString(data.get(k),"").isBlank()).count());

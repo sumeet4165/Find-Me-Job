@@ -13,15 +13,18 @@ class Store {
     private final JdbcTemplate db;
     private final JsonMapper json = new JsonMapper();
 
-    Store(JdbcTemplate db) {
+    Store(JdbcTemplate db, org.springframework.transaction.support.TransactionTemplate transactions) {
         this.db = db;
-        db.execute("""
+        transactions.executeWithoutResult(tx -> {
+            db.execute("select pg_advisory_xact_lock(172910)");
+            db.execute("""
             create table if not exists records (
                 id bigint generated always as identity primary key,
                 kind text not null, owner_id bigint not null, ref text,
                 body jsonb not null, created timestamptz default now(),
                 unique(kind,owner_id,ref))
             """);
+        });
     }
 
     record Item(long id, long owner, String created, Map<String,Object> data) {
@@ -57,6 +60,17 @@ class Store {
 
     void delete(String kind,long id) {
         db.update("delete from records where kind=? and id=?",kind,id);
+    }
+
+    static void validateFields(Map<String,Object> data, String keys) {
+        var allowed = Set.of(keys.split(" "));
+        for (var entry : data.entrySet()) {
+            var value = entry.getValue();
+            if (!allowed.contains(entry.getKey()) || !(value instanceof String || value instanceof Number || value instanceof Boolean)
+                    || value.toString().length() > 20000) {
+                throw new ResponseStatusException(BAD_REQUEST, "Invalid field " + entry.getKey());
+            }
+        }
     }
 
     static String required(Map<String,Object> body,String key) {

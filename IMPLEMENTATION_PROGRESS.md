@@ -44,3 +44,5 @@ For each completed phase, build, run, test, inspect logs, fix regressions, updat
 HTTP workflow tests passed through application review, including live Gemini 3.1 Flash Lite skill comparison with synthetic data. Verified Kafka delivery of Submitted and Interview messages to Mailpit via SMTP. All nine Eureka registrations observed. Gateway HTTP workflow passed in Docker.
 
 Verified production web build and Docker nginx proxy. Browser test registered a seeker, created a resume, selected it, completed all four application steps and confirmed Submitted.
+
+Regression passed after adding gateway JWT verification. Admin tests cover metadata and company and account suspension. All six Gemini actions returned text with synthetic input.

@@ -18,10 +18,10 @@ Current phase — domain services
 - [x] 03:55:15 Company service
 - [x] 05:36:47 Jobs, categories, skills and tags
 - [x] 09:00:31 Resumes, experience, skills, education, projects and languages
-- [ ] 13:00:01 Applications and notes
-- [ ] 15:07:03 Preferences and saved jobs
+- [x] 13:00:01 Applications and notes
+- [x] 15:07:03 Preferences and saved jobs
 - [ ] 15:43:34 Eureka, Config Server and gateway with JWT, routing and circuit breaker
-- [ ] 17:55:55 Gemini for resumes, jobs, applications and search
+- [x] 17:55:55 Gemini for resumes, jobs, applications and search
 - [ ] 21:54:33 Images and Docker Compose
 - [ ] 23:50:56 Frontend overview
 - [ ] 26:02:20 Notifications, email and Kafka
@@ -40,3 +40,5 @@ Current phase — domain services
 Preserve existing work. Check configuration for embedded secrets and exclude generated files from new commits. Maven currently runs on Java 27 while the project targets 21. PostgreSQL 16 and user service started. Maven package and node tests/auth.mjs passed on JDK 22. Boot 4.0.3 with Cloud 2025.1.2.
 
 For each completed phase, build, run, test, inspect logs, fix regressions, update this checklist, review the diff, stage intended files only, commit and verify the push to origin/main.
+
+HTTP workflow tests passed through application review, including live Gemini 3.1 Flash Lite skill comparison with synthetic data. Kafka delivery remains to verify.

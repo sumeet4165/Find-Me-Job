@@ -1,3 +1,4 @@
+import { AiUsage } from "./AiUsage";
 import { FileInfo } from "./FileInfo";
 import { notify } from "./notify";
 import { Document } from "./Documents";
@@ -557,6 +558,7 @@ export function Dashboard({ screening = false }) {
           </article>
         ))}
       </div>
+      {isAdmin && <AiUsage />}
       <div className="columns">
         <section className="panel stack">
           <h2>Application breakdown</h2>

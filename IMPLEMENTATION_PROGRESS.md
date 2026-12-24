@@ -89,3 +89,5 @@ The demo informed the UI and features. Candidate percentages show exact skill ov
 - [x] Phases 4–7. Five Maven checks and web build passed. Verified four Gemini excerpts against a synthetic resume and indexed 18 jobs in isolated pgvector. Local and Gemini-assisted searches returned the relevant Java role.
 
 - [x] Phases 8–10. A demo saved-jobs tool query returned seven stream events. Follow-up recalled the first opening, and all four test messages were removed through the history endpoint. Maven and production web builds passed.
+
+- [x] Phases 11–12. Kafka consumed 18 job events and one private skill index event. Verified admin restrictions, local filters, cached feedback, three-role UI and upload and status regressions. Network test detected gateway buffering of stream events.

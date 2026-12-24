@@ -56,8 +56,9 @@ class Coach {
         messages.add(question);
         var prompt=ai.chat.prompt(new Prompt(messages)).options(GoogleGenAiChatOptions.builder().model(ai.model).maxTokens(1400));
         if(coach)prompt.tools(new CareerTools(ai.catalog,auth));
-        budget.reserve(uid);
+        budget.reserve(uid);budget.track(task);
         return output->{
+            long start=System.nanoTime();
             StringBuilder answer=new StringBuilder();
             try{
                 send(output,"state","working");
@@ -72,7 +73,7 @@ class Coach {
             }catch(RuntimeException e){
                 budget.failures.increment();
                 send(output,"error","Generation interrupted. Check your free quota or retry later.");
-            }
+            }finally{budget.elapsed(start);}
         };
     }
 }

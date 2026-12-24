@@ -103,6 +103,7 @@ async function readUploads(state) {
   for (const { id, data } of files) {
     const cv = key === "resumes" ? data : data.resume;
     const k = state.user.id + "/" + key + "/" + id;
+    const firstRead = !cache.has(k);
     let fields;
     try {
       if (!cache.has(k))
@@ -128,6 +129,8 @@ async function readUploads(state) {
           })(),
         );
       fields = parsed(await cache.get(k), skills);
+      if (firstRead && key === "resumes" && fields.skills)
+        void api("/ai/index/" + id, { skills: fields.skills }).catch(() => {});
     } catch {
       cache.delete(k);
       fields = { parseError: true };

@@ -502,6 +502,7 @@ export function Tools() {
                     const response = await api("/ai/retrieve", {
                       input: JSON.stringify({
                         resume: evidence(r.data),
+                        detected: r.data.fileName ? r.data.skills : undefined,
                         ...prefs,
                       }),
                     });
@@ -542,7 +543,12 @@ export function Tools() {
                 : {
                     resume: evidence(r.data),
                     job: needsJob ? role?.data : undefined,
-                    ...(task === "recommend" ? prefs : {}),
+                    ...(task === "recommend"
+                      ? {
+                          detected: r.data.fileName ? r.data.skills : undefined,
+                          ...prefs,
+                        }
+                      : {}),
                   }
             }
             set={(s) => set(task === "cover" ? s : JSON.parse(s))}

@@ -43,6 +43,9 @@ class Catalog {
             job.id(),text,Arrays.toString(embedding.embed(text)));
     }
     List<Opening> find(String query,String city,String mode,long minimum,Set<Long> exclude){
+        return nearest(Arrays.toString(embedding.embed(query)),city,mode,minimum,exclude);
+    }
+    List<Opening> nearest(String vector,String city,String mode,long minimum,Set<Long> exclude){
         List<Opening> current=active();
         Map<Long,String> indexed=new HashMap<>();
         db.query("SELECT id,content FROM job_vectors",rs->{indexed.put(rs.getLong(1),rs.getString(2));});
@@ -54,6 +57,6 @@ class Catalog {
                 (mode.isBlank()||mode.equalsIgnoreCase(j.mode())))allowed.put(j.id(),j);
         }
         return db.queryForList("SELECT id FROM job_vectors ORDER BY features <=> ?::vector,id DESC",Long.class,
-            Arrays.toString(embedding.embed(query))).stream().map(allowed::get).filter(Objects::nonNull).limit(5).toList();
+            vector).stream().map(allowed::get).filter(Objects::nonNull).limit(5).toList();
     }
 }

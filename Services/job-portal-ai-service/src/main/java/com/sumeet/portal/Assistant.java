@@ -62,6 +62,9 @@ class Assistant {
         return Map.of("type","object","properties",fields,"required",fields.keySet());
     }
 
+    @GetMapping("/ai/metrics")
+    Map<String,Object> metrics(){session.require("ADMIN");return budget.metrics();}
+
     @PostMapping("/ai/{task}")
     Map<String,String> generate(@PathVariable String task,@RequestBody Map<String,Object> data){
         long uid=session.user().id();
@@ -73,7 +76,10 @@ class Assistant {
             session.require("JOB_SEEKER");
             var obj=input.stripLeading().startsWith("{")?JSON.readTree(input):JSON.createObjectNode().put("resume",input);
             var profile=obj.path("resume");
-            var jobs=catalog.find(profile.toString(),obj.path("city").asString(""),obj.path("mode").asString(""),obj.path("minimum").asLong(0),Set.of());
+            String skills=obj.path("detected").asString("");
+            String vector=skills.isBlank()?null:budget.redis.opsForValue().get(IndexWorker.profileKey(uid,skills));
+            if(vector==null)vector=Arrays.toString(catalog.embedding.embed(skills.isBlank()?profile.toString():skills));
+            var jobs=catalog.nearest(vector,obj.path("city").asString(""),obj.path("mode").asString(""),obj.path("minimum").asLong(0),Set.of());
             if(task.equals("retrieve"))return Map.of("text",JSON.writeValueAsString(jobs));
             if(jobs.isEmpty())return Map.of("text","{\"matches\":[]}");
             input=JSON.writeValueAsString(Map.of("resume",profile,"catalog",jobs));

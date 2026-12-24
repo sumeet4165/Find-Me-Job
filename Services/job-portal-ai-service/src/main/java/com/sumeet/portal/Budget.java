@@ -13,7 +13,20 @@ import static org.springframework.http.HttpStatus.*;
 
 @org.springframework.stereotype.Component
 class Budget {
+    final io.micrometer.core.instrument.simple.SimpleMeterRegistry meters=new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
     final StringRedisTemplate redis;
+    final java.util.concurrent.ConcurrentMap<String,LongAdder> tasks=new java.util.concurrent.ConcurrentHashMap<>();
+    void track(String task){tasks.computeIfAbsent(task,k->new LongAdder()).increment();}
+    void elapsed(long start){meters.timer("generation").record(System.nanoTime()-start,java.util.concurrent.TimeUnit.NANOSECONDS);}
+    Map<String,Object> metrics(){
+        var clock=meters.timer("generation");
+        var usage=redis.opsForValue().get("ai:v2:limit:daily:"+System.currentTimeMillis()/86400000);
+        var counts=new TreeMap<String,Long>();tasks.forEach((name,count)->counts.put(name,count.sum()));
+        return Map.of("requests",calls.sum()+hits.sum(),"cached",hits.sum(),"failures",failures.sum(),
+            "tokens",tokens.sum(),"tasks",counts,"daily",usage==null?"0":usage,
+            "averageMs",Math.round(clock.mean(java.util.concurrent.TimeUnit.MILLISECONDS)),
+            "indexed",meters.counter("index.jobs").count(),"profiles",meters.counter("index.resumes").count());
+    }
     final LongAdder hits=new LongAdder(),calls=new LongAdder(),failures=new LongAdder(),tokens=new LongAdder();
     Budget(StringRedisTemplate redis){this.redis=redis;}
 
@@ -36,12 +49,13 @@ class Budget {
             public int getOrder(){return 10;}
             public String getName(){return "PrivateResultCache";}
             public ChatClientResponse adviseCall(ChatClientRequest request,CallAdvisorChain chain){
+                track(task);
                 var cached=redis.opsForValue().get(key);
                 if(cached!=null){
                     hits.increment();
                     return new ChatClientResponse(new ChatResponse(List.of(new Generation(new AssistantMessage(cached)))),request.context());
                 }
-                reserve(uid);
+                reserve(uid);long start=System.nanoTime();
                 try{
                     var result=chain.nextCall(request);
                     var response=result.chatResponse();
@@ -49,7 +63,7 @@ class Budget {
                     tokens.add(response.getMetadata().getUsage().getTotalTokens());
                     redis.opsForValue().set(key,text,Duration.ofHours(4));
                     return result;
-                }catch(RuntimeException e){failures.increment();throw e;}
+                }catch(RuntimeException e){failures.increment();throw e;}finally{elapsed(start);}
             }
         };
     }

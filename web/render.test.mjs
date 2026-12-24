@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import assert from "node:assert/strict";
 import { createElement as h } from "react";
@@ -21,6 +22,7 @@ globalThis.sessionStorage = {
   },
 };
 const vite = await createServer({
+  root: fileURLToPath(new URL(".", import.meta.url)),
   resolve: { alias: { "react-router-dom": "react-router" } },
   server: { middlewareMode: true, hmr: false },
   appType: "custom",

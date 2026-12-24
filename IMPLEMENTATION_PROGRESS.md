@@ -103,3 +103,5 @@ The demo informed the UI and features. Candidate percentages show exact skill ov
 - [x] Seven AI tests passed. Live portal returned all three quick lookups without provider attempts and one synthetic advice request followed by a cache hit.
 
 - [x] Chrome checked four laptop heights and mobile width, retry and clear. Web build, three-role flows, streaming, local search and dashboard tests passed. Upload AI and status writes simulated.
+
+- [x] All 16 reactor entries built. 24 JUnit tests and eleven rendered views passed. Local API workflows and Mailpit notifications verified.

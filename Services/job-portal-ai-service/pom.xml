@@ -6,7 +6,12 @@
         <version>0.0.1-SNAPSHOT</version>
     </parent>
     <artifactId>job-portal-ai-service</artifactId>
+    <properties><spring-ai.version>2.0.4</spring-ai.version></properties>
     <dependencies>
+        <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-client-chat</artifactId><version>${spring-ai.version}</version></dependency>
+        <dependency><groupId>org.springframework.ai</groupId><artifactId>spring-ai-google-genai</artifactId><version>${spring-ai.version}</version></dependency>
+        <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-kafka</artifactId></dependency>
+        <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
         <dependency>
             <groupId>com.sumeet.job</groupId>
             <artifactId>portal</artifactId>

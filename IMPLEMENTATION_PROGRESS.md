@@ -83,3 +83,5 @@ The demo informed the UI and features. Candidate percentages show exact skill ov
 - [x] Verified existing PDF and application snapshot extraction, synthetic PDF feedback and DOCX gap analysis with Gemini, simulated status confirmations, and the three-role browser suite.
 
 - [x] Chrome tests verified no browser dialogs or automatic AI requests and one request per successful analysis click with simulated Gemini responses.
+
+- [x] Phases 1–3. Maven tests passed. Gateway tests returned structured gap and feedback responses and a cached feedback request completed in 90 ms. Limited SDK attempts after a transient timeout.

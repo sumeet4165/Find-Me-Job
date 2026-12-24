@@ -9,7 +9,7 @@ function Auth({ signup }) {
   const [data, set] = useState(signup ? { role: seeker } : {});
   const go = useNavigate();
   return (
-    <section className="narrow">
+    <section className="narrow auth">
       <Form
         title={signup ? "Create your account" : "Welcome back"}
         action={signup ? "Create account" : "Sign in"}
@@ -33,6 +33,7 @@ function Auth({ signup }) {
                 <button
                   type="button"
                   className={data.role === r ? "" : "soft"}
+                  aria-pressed={data.role === r}
                   key={r}
                   onClick={() => set({ ...data, role: r })}
                 >

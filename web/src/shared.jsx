@@ -1,3 +1,6 @@
+import { Suggest } from "./Suggest";
+import { notify } from "./Feedback";
+import { Eye, EyeOff } from "lucide-react";
 import React from "react";
 import { useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
@@ -22,6 +25,20 @@ function Field({
   required = false,
   list,
 }) {
+  const [shown, reveal] = useState(false);
+  if (["location", "city"].includes(list))
+    return (
+      <div className="field">
+        {label}
+        <Suggest
+          label={label}
+          required={required}
+          value={value}
+          onChange={onChange}
+          placeholder="Start typing a city"
+        />
+      </div>
+    );
   const props = {
     value: value ?? "",
     required,
@@ -40,6 +57,24 @@ function Field({
         </select>
       ) : area ? (
         <textarea rows="4" {...props} />
+      ) : type === "password" ? (
+        <span className="secret">
+          <input
+            autoComplete={
+              label.includes("8+") ? "new-password" : "current-password"
+            }
+            type={shown ? "text" : "password"}
+            {...props}
+          />
+          <button
+            type="button"
+            className="icon"
+            aria-label={shown ? "Hide password" : "Show password"}
+            onClick={() => reveal(!shown)}
+          >
+            {shown ? <EyeOff /> : <Eye />}
+          </button>
+        </span>
       ) : (
         <input type={type} list={list} {...props} />
       )}
@@ -72,7 +107,18 @@ function Form({ children, submit, title, action = "Save changes" }) {
       onSubmit={(e) => {
         e.preventDefault();
         setBusy(true);
-        run(submit).finally(() => setBusy(false));
+        run(async () => {
+          await submit();
+          if (action !== "Continue")
+            notify(
+              {
+                "Save changes": "Changes saved",
+                "Submit application": "Application submitted",
+                "Sign in": "Signed in",
+                "Create account": "Account created",
+              }[action] || "Saved successfully",
+            );
+        }).finally(() => setBusy(false));
       }}
     >
       {title && <h2>{title}</h2>}

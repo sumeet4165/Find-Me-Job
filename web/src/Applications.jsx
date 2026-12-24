@@ -27,12 +27,30 @@ export function Alerts() {
     }, 30000);
     return () => clearInterval(timer);
   }, [user.id]);
+  const ref = React.useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    function close(e) {
+      if (
+        e.key === "Escape" ||
+        (e.type === "pointerdown" && !ref.current?.contains(e.target))
+      )
+        toggle(false);
+    }
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
   const unread = items.filter((a) => !a.data.seen).length;
   return (
-    <div className="bell">
+    <div className="bell" ref={ref}>
       <button
         className="icon"
         aria-label="Notifications"
+        aria-expanded={open}
         onClick={() => toggle(!open)}
       >
         <Bell />
@@ -274,7 +292,9 @@ function Table({ apps }) {
               </td>
               <td>{a.data.title}</td>
               <td>
-                <span className="pill">{a.data.status}</span>
+                <span className="pill" data-stage={a.data.status}>
+                  {a.data.status}
+                </span>
               </td>
               <td>
                 <Coverage item={a} />
@@ -362,7 +382,9 @@ export function Applications({ directory = false }) {
             <article className="panel stack" key={a.id}>
               <div className="row spread">
                 <h2>{a.data.title}</h2>
-                <span className="pill">{a.data.status}</span>
+                <span className="pill" data-stage={a.data.status}>
+                  {a.data.status}
+                </span>
               </div>
               <p>
                 {a.data.company} · {date(a.created)}

@@ -1,3 +1,17 @@
+import { Feedback } from "./Feedback";
+import {
+  Search,
+  Sparkles,
+  Bookmark,
+  BriefcaseBusiness,
+  Files,
+  LayoutDashboard,
+  Building2,
+  Users,
+  Tags,
+  ClipboardList,
+} from "lucide-react";
+import "@fontsource-variable/plus-jakarta-sans";
 import { Resumes, Tools, PublicResume } from "./Resume";
 import React from "react";
 import { useEffect } from "react";
@@ -45,6 +59,22 @@ const links = {
     "/metadata": "Job metadata",
   },
 };
+const icons = {
+  "Find jobs": Search,
+  "AI tools": Sparkles,
+  "Saved jobs": Bookmark,
+  Applications: ClipboardList,
+  Resumes: Files,
+  Overview: LayoutDashboard,
+  Company: Building2,
+  "My jobs": BriefcaseBusiness,
+  Applicants: ClipboardList,
+  Candidates: Users,
+  "AI screening": Sparkles,
+  Users,
+  Companies: Building2,
+  "Job metadata": Tags,
+};
 function App() {
   const { ready, user, error: message } = usePortal();
   const path = useLocation().pathname;
@@ -59,12 +89,15 @@ function App() {
         <nav>
           <Link className="logo" to="/">
             <Layers />
-            FindMeJob
+            <span>
+              FindMe<strong>Job</strong>
+            </span>
           </Link>
           <div className="links">
             {Object.entries(links[role] || { "/": "Find jobs" }).map(
               ([p, l]) => (
                 <NavLink key={p} to={p}>
+                  {React.createElement(icons[l])}
                   {l}
                 </NavLink>
               ),
@@ -72,6 +105,7 @@ function App() {
           </div>
           {user ? (
             <>
+              <span className="identity">{user.fullName}</span>
               <Alerts />
               <Link className="avatar" to="/profile" title={user.fullName}>
                 {user.profileImage ? (
@@ -101,17 +135,18 @@ function App() {
           )}
         </nav>
       </header>
-      {message && (
-        <div role="alert">
-          {message}
-          <button className="icon" onClick={() => error("")}>
-            <X />
-          </button>
-        </div>
-      )}
-      <main>
+      <Feedback message={message} />
+      <main key={path}>
         {!ready ? (
-          <button onClick={() => run(refresh)}>Connect to portal</button>
+          message ? (
+            <button onClick={() => run(refresh)}>Retry connection</button>
+          ) : (
+            <div className="loading" role="status" aria-label="Loading portal">
+              <i />
+              <i />
+              <i />
+            </div>
+          )
         ) : (
           <Routes>
             <Route

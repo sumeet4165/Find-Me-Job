@@ -73,3 +73,5 @@ The demo informed the UI and features. Candidate percentages show exact skill ov
 - [x] PDF and DOCX uploads, byte-for-byte downloads, role and owner access, invalid files, size limits and independent application snapshots verified through nginx.
 
 - [x] Verified local demo logins and repeat runs with 6 companies, 18 public jobs, 9 resumes and 21 applications. Documented private file uploads and testing.
+
+- [x] Built the revised portal and exercised three role logins, city selection, filters and job navigation in Chrome across five viewport sizes.

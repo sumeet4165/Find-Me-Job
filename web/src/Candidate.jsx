@@ -35,7 +35,22 @@ function Apply() {
         STEP {step + 1} OF 4 · {job.company}
       </small>
       <h2>{job.title}</h2>
+      <div className="steps">
+        {["Resume", "Letter", "Details", "Review"].map((name, i) => (
+          <button
+            type="button"
+            key={name}
+            disabled={i > step}
+            aria-current={i === step ? "step" : undefined}
+            onClick={() => next(i)}
+          >
+            {i < step && <Check />}
+            {name}
+          </button>
+        ))}
+      </div>
       <Form
+        key={step}
         title={
           [
             "Select resume",
@@ -46,7 +61,15 @@ function Apply() {
         }
         action={step === 3 ? "Submit application" : "Continue"}
         submit={async () => {
-          if (step < 3) return next(step + 1);
+          if (step < 3) {
+            window.scrollTo({
+              top: 0,
+              behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                ? "instant"
+                : "smooth",
+            });
+            return next(step + 1);
+          }
           await save("/applications", data);
           go("/applications");
         }}
@@ -58,6 +81,7 @@ function Apply() {
           resumes.map((r) => (
             <button
               type="button"
+              aria-pressed={data.resumeId === r.id}
               key={r.id}
               className={data.resumeId === r.id ? "" : "soft"}
               onClick={() => set({ ...data, resumeId: r.id })}

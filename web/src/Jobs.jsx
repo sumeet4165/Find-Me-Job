@@ -1,3 +1,14 @@
+import { Suggest } from "./Suggest";
+import { notify } from "./Feedback";
+import {
+  SlidersHorizontal,
+  Clock3,
+  Check,
+  Sparkles,
+  X,
+  Wallet,
+  ArrowDownUp,
+} from "lucide-react";
 import React from "react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -15,20 +26,29 @@ import { seeker, modes, AI } from "./shared";
 function Pin({ job }) {
   const { saved = [], user } = usePortal();
   const go = useNavigate();
+  const [pending, wait] = useState(false);
   const pin = saved.find((x) => x.data.jobId === job.id);
   if (user && user.role !== seeker) return null;
   return (
     <button
       className="icon"
+      aria-pressed={!!pin}
+      disabled={pending}
       aria-label={pin ? "Remove saved job" : "Save job"}
       onClick={() =>
         !user
           ? go("/login")
-          : run(() =>
-              pin
-                ? save("/saved/" + pin.id, null, "DELETE")
-                : save("/saved/" + job.id, {}),
-            )
+          : run(async () => {
+              wait(true);
+              try {
+                await (pin
+                  ? save("/saved/" + pin.id, null, "DELETE")
+                  : save("/saved/" + job.id, {}));
+                notify(pin ? "Removed from saved jobs" : "Job saved");
+              } finally {
+                wait(false);
+              }
+            })
       }
     >
       <Bookmark fill={pin ? "currentColor" : "none"} />
@@ -40,7 +60,7 @@ import { api } from "./store";
 import { Output } from "./shared";
 import { levels, types, pay, openJobs, search } from "./search";
 export function JobCard({ job }) {
-  const { companies, counts } = usePortal(),
+  const { companies, counts, applications = [] } = usePortal(),
     d = job.data,
     c = companies.find((c) => c.id == d.companyId)?.data;
   return (
@@ -59,12 +79,26 @@ export function JobCard({ job }) {
         <p>
           {[d.company, c?.industry || d.category].filter(Boolean).join(" · ")}
         </p>
-        <p>
-          <MapPin /> {d.location || "Flexible"}　 <BriefcaseBusiness /> {d.type}
-          　 {pay(d)}　 · {job.created.slice(0, 10)}
-        </p>
+        <div className="row facts">
+          <span>
+            <MapPin />
+            {d.location || "Flexible"}
+          </span>
+          <span>
+            <BriefcaseBusiness />
+            {d.type}
+          </span>
+          <span>
+            <Wallet />
+            {pay(d)}
+          </span>
+        </div>
         <div className="row">
-          <span className="pill">Open</span>
+          {applications.some((a) => a.data.jobId === job.id) && (
+            <span className="pill applied">
+              <Check /> Applied
+            </span>
+          )}
           {[d.mode, d.level, d.skills, d.tags]
             .filter(Boolean)
             .flatMap((x) => String(x).split(","))
@@ -75,7 +109,13 @@ export function JobCard({ job }) {
             ))}
         </div>
         <p>
-          {counts[job.id] || 0} applicant{counts[job.id] === 1 ? "" : "s"} ·{" "}
+          <Clock3 />{" "}
+          {new Date(job.created).toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })}{" "}
+          · {counts[job.id] || 0} applicant{counts[job.id] === 1 ? "" : "s"} ·{" "}
           {d.openings || 1} opening{Number(d.openings || 1) === 1 ? "" : "s"} ·{" "}
           {d.views || 0} views
         </p>
@@ -86,10 +126,32 @@ export function JobCard({ job }) {
 }
 function Jobs({ savedOnly }) {
   const { jobs, companies, user, saved = [], metadata } = usePortal();
-  const [f, change] = useState({}),
-    [sort, order] = useState("Newest first"),
-    [page, paginate] = useState(1),
+  const [filters, show] = useState(false),
+    [smart, enable] = useState(false);
+  const cacheKey = "browse:" + (user?.id || "guest") + ":" + !!savedOnly;
+  const initial = React.useMemo(
+    () =>
+      JSON.parse(
+        typeof window === "undefined"
+          ? "{}"
+          : sessionStorage.getItem(cacheKey) || "{}",
+      ),
+    [cacheKey],
+  );
+  const [f, change] = useState(initial.f || {}),
+    [sort, order] = useState(initial.sort || "Newest first"),
+    [page, paginate] = useState(initial.page || 1),
     [prompt, ask] = useState("");
+  useEffect(() => {
+    sessionStorage.setItem(cacheKey, JSON.stringify({ f, sort, page }));
+  }, [f, sort, page, cacheKey]);
+  const jump = () => document.querySelector("#results").scrollIntoView();
+  const active = Object.entries(f).flatMap(([key, v]) =>
+    []
+      .concat(v || [])
+      .filter(Boolean)
+      .map((value) => [key, value]),
+  );
   const set = (v) => {
     change(v);
     paginate(1);
@@ -126,30 +188,75 @@ function Jobs({ savedOnly }) {
   return (
     <>
       <section className="hero">
-        <h1>{savedOnly ? "Saved jobs" : "Find your next job"}</h1>
-        <div className="search">
-          <Search />
-          <input
-            placeholder="Job title, company or keyword"
-            aria-label="Search jobs"
-            value={f.q || ""}
-            onChange={(e) => set({ ...f, q: e.target.value })}
+        <h1>
+          {savedOnly ? (
+            <>
+              Your <em>saved jobs</em>
+            </>
+          ) : (
+            <>
+              Find your <em>next job</em>
+            </>
+          )}
+        </h1>
+        <p>
+          {savedOnly
+            ? "Pick up where you left off."
+            : "Explore openings from " +
+              new Set(openJobs(jobs, companies).map((j) => j.data.companyId))
+                .size +
+              " companies hiring now."}
+        </p>
+        <form
+          className="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            document.activeElement.blur();
+            jump();
+          }}
+        >
+          <Suggest
+            keyword
+            label="Search jobs"
+            placeholder="Job title, company or skill"
+            value={f.q}
+            onChange={(q) => set({ ...f, q })}
           />
-          <MapPin />
-          <input
-            aria-label="Location"
-            placeholder="Location"
-            value={f.location || ""}
-            onChange={(e) => set({ ...f, location: e.target.value })}
+          <Suggest
+            label="Location"
+            placeholder="City or location"
+            value={f.location}
+            onChange={(location) => set({ ...f, location })}
           />
-          <button
-            onClick={() => document.querySelector("#results").scrollIntoView()}
-          >
-            Search
+          <button>
+            Search jobs <ArrowRight />
           </button>
+        </form>
+        <div className="row shortcuts">
+          <b>Quick filters</b>
+          {[
+            ["mode", "Remote"],
+            ["mode", "Hybrid"],
+            ["type", "Full time"],
+            ["type", "Internship"],
+          ].map(([k, v]) => (
+            <button
+              key={v}
+              aria-pressed={[].concat(f[k] || []).includes(v)}
+              onClick={() => toggle(k, v)}
+            >
+              {[].concat(f[k] || []).includes(v) && <Check />}
+              {v}
+            </button>
+          ))}
+          {user && (
+            <button aria-expanded={smart} onClick={() => enable(!smart)}>
+              <Sparkles /> AI search
+            </button>
+          )}
         </div>
-        {user && (
-          <div className="search">
+        {user && smart && (
+          <div className="row smart">
             <input
               placeholder="Describe a role, location and salary to search with AI"
               value={prompt}
@@ -185,43 +292,120 @@ function Jobs({ savedOnly }) {
           </div>
         )}
       </section>
-      <div className="row">
-        {Object.entries(f)
-          .filter(([k, v]) => String(v))
-          .map(([k, v]) => (
+      <div className="browse" id="results">
+        <section className="matches">
+          <div className="row spread resultTitle">
+            <h2 aria-live="polite">
+              {savedOnly ? "Saved jobs" : "Job openings"}{" "}
+              <span>{result.length}</span>
+            </h2>
             <button
-              className="soft"
-              key={k}
-              onClick={() => set({ ...f, [k]: "" })}
+              className="mobileFilter soft"
+              aria-expanded={filters}
+              onClick={() => show(!filters)}
             >
-              {k} · {String(v)} ×
+              <SlidersHorizontal />
+              Filters
             </button>
+            <select
+              aria-label="Sort"
+              value={sort}
+              onChange={(e) => {
+                order(e.target.value);
+                paginate(1);
+              }}
+            >
+              {[
+                "Newest first",
+                "Oldest first",
+                "Highest salary",
+                "Most viewed",
+              ].map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </div>
+          {active.length > 0 && (
+            <div className="row chips">
+              {active.map(([k, v]) => (
+                <button
+                  className="soft"
+                  key={k + v}
+                  onClick={() =>
+                    Array.isArray(f[k]) ? toggle(k, v) : set({ ...f, [k]: "" })
+                  }
+                >
+                  {["min", "max"].includes(k)
+                    ? k + " ₹" + Number(v).toLocaleString("en-IN")
+                    : v}
+                  <X />
+                </button>
+              ))}
+              <button className="quiet" onClick={() => set({})}>
+                Reset
+              </button>
+            </div>
+          )}
+
+          {result.slice((current - 1) * 8, current * 8).map((j) => (
+            <JobCard key={j.id} job={j} />
           ))}
-      </div>
-      <div className="row spread" id="results">
-        <h2>{result.length} jobs found</h2>
-        <select
-          aria-label="Sort"
-          value={sort}
-          onChange={(e) => {
-            order(e.target.value);
-            paginate(1);
-          }}
-        >
-          {[
-            "Newest first",
-            "Oldest first",
-            "Highest salary",
-            "Most viewed",
-          ].map((x) => (
-            <option key={x}>{x}</option>
-          ))}
-        </select>
-      </div>
-      <div className="browse">
-        <aside className="panel stack">
+          {!result.length && (
+            <div className="empty panel">
+              <BriefcaseBusiness />
+              <h2>{jobs.length ? "No matching roles" : "No openings yet"}</h2>
+              <p>
+                {savedOnly
+                  ? "Bookmark a job to save it here."
+                  : jobs.length
+                    ? "Try clearing your filters."
+                    : "Employers can create a company and publish the first job. Job seekers can start a resume."}
+              </p>
+              {active.length ? (
+                <button onClick={() => set({})}>Clear filters</button>
+              ) : (
+                <Link
+                  className="btn start"
+                  to={user ? (savedOnly ? "/" : "/resumes") : "/signup"}
+                >
+                  {user
+                    ? savedOnly
+                      ? "Browse jobs"
+                      : "Build resume"
+                    : "Get started"}
+                </Link>
+              )}
+            </div>
+          )}
+          {pages > 1 && (
+            <div className="row spread">
+              <button
+                disabled={current === 1}
+                onClick={() => {
+                  paginate(current - 1);
+                  jump();
+                }}
+              >
+                Previous
+              </button>
+              {current} / {pages}
+              <button
+                disabled={current === pages}
+                onClick={() => {
+                  paginate(current + 1);
+                  jump();
+                }}
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </section>{" "}
+        <aside className={"panel stack filters " + (filters ? "expanded" : "")}>
           <div className="row spread">
-            <h2>Filters</h2>
+            <h2>
+              <SlidersHorizontal /> Filters
+            </h2>
             <button
               className="quiet"
               onClick={() => {
@@ -262,7 +446,8 @@ function Jobs({ savedOnly }) {
           <small>Annual salary</small>
           {["min", "max"].map((k) => (
             <label key={k}>
-              {k} · {f[k] || "Any"}
+              {k === "min" ? "Minimum" : "Maximum"} ·{" "}
+              {f[k] ? "₹" + Number(f[k]).toLocaleString("en-IN") : "Any"}
               <input
                 type="range"
                 min="0"
@@ -276,52 +461,16 @@ function Jobs({ savedOnly }) {
               />
             </label>
           ))}
+          <button
+            className="done"
+            onClick={() => {
+              show(false);
+              requestAnimationFrame(jump);
+            }}
+          >
+            Show {result.length} jobs
+          </button>
         </aside>
-        <section>
-          {result.slice((current - 1) * 8, current * 8).map((j) => (
-            <JobCard key={j.id} job={j} />
-          ))}
-          {!result.length && (
-            <div className="empty panel">
-              <BriefcaseBusiness />
-              <h2>{jobs.length ? "No matching roles" : "No openings yet"}</h2>
-              <p>
-                {savedOnly
-                  ? "Bookmark a job to save it here."
-                  : jobs.length
-                    ? "Try clearing your filters."
-                    : "Employers can create a company and publish the first job. Job seekers can start a resume."}
-              </p>
-              <Link
-                className="btn start"
-                to={user ? (savedOnly ? "/" : "/resumes") : "/signup"}
-              >
-                {user
-                  ? savedOnly
-                    ? "Browse jobs"
-                    : "Build resume"
-                  : "Get started"}
-              </Link>
-            </div>
-          )}
-          {pages > 1 && (
-            <div className="row spread">
-              <button
-                disabled={current === 1}
-                onClick={() => paginate(current - 1)}
-              >
-                Previous
-              </button>
-              {current} / {pages}
-              <button
-                disabled={current === pages}
-                onClick={() => paginate(current + 1)}
-              >
-                Next
-              </button>
-            </div>
-          )}
-        </section>
       </div>
     </>
   );

@@ -1,6 +1,6 @@
 # Find Me Job implementation progress
 
-Current phase — domain services
+Current phase — React integration and end-to-end checks
 
 [Code With Zosh tutorial](https://www.youtube.com/watch?v=46Uu_vyqJB8) · 69:32:14
 
@@ -20,11 +20,11 @@ Current phase — domain services
 - [x] 09:00:31 Resumes, experience, skills, education, projects and languages
 - [x] 13:00:01 Applications and notes
 - [x] 15:07:03 Preferences and saved jobs
-- [ ] 15:43:34 Eureka, Config Server and gateway with JWT, routing and circuit breaker
+- [x] 15:43:34 Eureka, Config Server and gateway with JWT, routing and circuit breaker
 - [x] 17:55:55 Gemini for resumes, jobs, applications and search
-- [ ] 21:54:33 Images and Docker Compose
+- [x] 21:54:33 Images and Docker Compose
 - [ ] 23:50:56 Frontend overview
-- [ ] 26:02:20 Notifications, email and Kafka
+- [x] 26:02:20 Notifications, email and Kafka
 - [ ] 27:26:24 React jobs, details, application steps, profile, applications and saved jobs
 - [ ] 34:13:38 Employer dashboard, applications, postings, AI screening and company profile
 - [ ] 39:37:40 Admin users, companies, metadata and dashboard
@@ -41,4 +41,4 @@ Preserve existing work. Check configuration for embedded secrets and exclude gen
 
 For each completed phase, build, run, test, inspect logs, fix regressions, update this checklist, review the diff, stage intended files only, commit and verify the push to origin/main.
 
-HTTP workflow tests passed through application review, including live Gemini 3.1 Flash Lite skill comparison with synthetic data. Kafka delivery remains to verify.
+HTTP workflow tests passed through application review, including live Gemini 3.1 Flash Lite skill comparison with synthetic data. Verified Kafka delivery of Submitted and Interview messages to Mailpit via SMTP. All nine Eureka registrations observed. Gateway HTTP workflow passed in Docker.

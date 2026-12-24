@@ -1,0 +1,9 @@
+**
+!Services/
+!Services/*/
+!Services/*/target/
+!Services/*/target/*.jar
+!cloud/
+!cloud/*/
+!cloud/*/target/
+!cloud/*/target/*.jar

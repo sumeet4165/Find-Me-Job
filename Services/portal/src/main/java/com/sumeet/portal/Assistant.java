@@ -17,11 +17,19 @@ class Assistant {
     @Value("${GEMINI_API_KEY:}") String key;
     @Value("${GEMINI_MODEL:gemini-3.1-flash-lite}") String model;
     private final Session session;
+    @org.springframework.beans.factory.annotation.Autowired org.springframework.data.redis.core.StringRedisTemplate redis;
+    @Value("${CLOUD:false}") boolean cloud;
     Assistant(Session session){this.session=session;}
 
     @PostMapping("/ai/{task}")
     Map<String,String> generate(@PathVariable String task,@RequestBody Map<String,Object> data){
-        session.user();
+        long uid=session.user().id();
+        if(cloud){
+            String bucket="ai:"+uid+":"+System.currentTimeMillis()/60000;
+            long count=redis.opsForValue().increment(bucket);
+            if(count==1) redis.expire(bucket,java.time.Duration.ofMinutes(2));
+            if(count>8) throw new ResponseStatusException(TOO_MANY_REQUESTS);
+        }
         if(key.isBlank()) throw new ResponseStatusException(SERVICE_UNAVAILABLE,"Gemini key missing");
         String instruction=switch(task){
             case "resume" -> "Write a concise professional resume summary. Do not invent facts.";

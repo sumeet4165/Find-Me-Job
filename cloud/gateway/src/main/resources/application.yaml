@@ -1,0 +1,51 @@
+server.port: 8080
+spring:
+  application.name: gateway
+  config.import: optional:configserver:${CONFIG_URL:http://localhost:8888}
+  cloud:
+    config.enabled: ${CLOUD:false}
+    gateway.server.webmvc.routes:
+      - id: user
+        uri: ${USER_URL:http://localhost:5001}
+        predicates:
+          - Path=/auth/**,/users/**,/admin/**
+        filters:
+          - CircuitBreaker=user
+      - id: company
+        uri: ${COMPANY_URL:http://localhost:5002}
+        predicates:
+          - Path=/companies/**
+        filters:
+          - CircuitBreaker=company
+      - id: job
+        uri: ${JOB_URL:http://localhost:5002}
+        predicates:
+          - Path=/jobs/**,/metadata/**
+        filters:
+          - CircuitBreaker=job
+      - id: resume
+        uri: ${RESUME_URL:http://localhost:5002}
+        predicates:
+          - Path=/resumes/**
+        filters:
+          - CircuitBreaker=resume
+      - id: application
+        uri: ${APPLICATION_URL:http://localhost:5002}
+        predicates:
+          - Path=/applications/**
+        filters:
+          - CircuitBreaker=application
+      - id: preference
+        uri: ${PREFERENCE_URL:http://localhost:5002}
+        predicates:
+          - Path=/saved/**
+        filters:
+          - CircuitBreaker=preference
+      - id: ai
+        uri: ${AI_URL:http://localhost:5002}
+        predicates:
+          - Path=/ai/**
+        filters:
+          - CircuitBreaker=ai
+eureka.client.enabled: ${CLOUD:false}
+resilience4j.timelimiter.configs.default.timeout-duration: 45s

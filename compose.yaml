@@ -11,5 +11,152 @@ services:
       test: ["CMD-SHELL", "pg_isready -U postgres -d portal"]
       interval: 3s
       retries: 30
+  redis:
+    image: redis:7-alpine
+  mail:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:8025:8025"]
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_HEAP_OPTS: -Xmx192m -Xms128m
+  registry:
+    build: {context: ., args: {MODULE: cloud/registry}}
+    ports: ["127.0.0.1:8761:8761"]
+  config:
+    build: {context: ., args: {MODULE: cloud/config}}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8888/user-service/default"]
+      interval: 5s
+      retries: 30
+  gateway:
+    build: {context: ., args: {MODULE: cloud/gateway}}
+    depends_on: {registry: {condition: service_started}, config: {condition: service_healthy}}
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      CLOUD: "true"
+      CONFIG_URL: http://config:8888
+      SPRING_APPLICATION_JSON: '{"eureka":{"client":{"serviceUrl":{"defaultZone":"http://registry:8761/eureka/"}},"instance":{"preferIpAddress":true}}}'
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
+      USER_URL: lb://user-service
+      COMPANY_URL: lb://company-service
+      JOB_URL: lb://job-service
+      RESUME_URL: lb://resume-service
+      APPLICATION_URL: lb://application-service
+      PREFERENCE_URL: lb://preference-service
+      AI_URL: lb://ai-service
+  user:
+    build: {context: ., args: {MODULE: Services/job-portal-user-service}}
+    depends_on: {postgres: {condition: service_healthy}, registry: {condition: service_started}, config: {condition: service_healthy}}
+    restart: on-failure
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?required}
+      <<: &shared
+        CLOUD: "true"
+        SPRING_APPLICATION_JSON: '{"eureka":{"client":{"serviceUrl":{"defaultZone":"http://registry:8761/eureka/"}},"instance":{"preferIpAddress":true}}}'
+        CONFIG_URL: http://config:8888
+        DB_URL: jdbc:postgresql://postgres:5432/portal
+        POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  company:
+    build: {context: ., args: {MODULE: Services/portal}}
+    restart: on-failure
+    depends_on: [postgres, registry, config, user]
+    environment:
+      <<: *shared
+      SERVICE: company-service
+      SPRING_PROFILES_ACTIVE: company
+      USERS: http://user:5001
+      COMPANIES: http://company:5002
+      JOBS: http://job:5002
+      RESUMES: http://resume:5002
+  job:
+    build: {context: ., args: {MODULE: Services/portal}}
+    restart: on-failure
+    depends_on: [postgres, registry, config, user]
+    environment:
+      <<: *shared
+      SERVICE: job-service
+      SPRING_PROFILES_ACTIVE: job
+      USERS: http://user:5001
+      COMPANIES: http://company:5002
+      JOBS: http://job:5002
+      RESUMES: http://resume:5002
+  resume:
+    build: {context: ., args: {MODULE: Services/portal}}
+    restart: on-failure
+    depends_on: [postgres, registry, config, user]
+    environment:
+      <<: *shared
+      SERVICE: resume-service
+      SPRING_PROFILES_ACTIVE: resume
+      USERS: http://user:5001
+      COMPANIES: http://company:5002
+      JOBS: http://job:5002
+      RESUMES: http://resume:5002
+  application:
+    build: {context: ., args: {MODULE: Services/portal}}
+    restart: on-failure
+    depends_on: [postgres, registry, config, user, kafka]
+    environment:
+      <<: *shared
+      SERVICE: application-service
+      SPRING_PROFILES_ACTIVE: application
+      USERS: http://user:5001
+      COMPANIES: http://company:5002
+      JOBS: http://job:5002
+      RESUMES: http://resume:5002
+      BROKER: kafka:9092
+      EVENTS: "true"
+  preference:
+    build: {context: ., args: {MODULE: Services/portal}}
+    restart: on-failure
+    depends_on: [postgres, registry, config, user]
+    environment:
+      <<: *shared
+      SERVICE: preference-service
+      SPRING_PROFILES_ACTIVE: preference
+      USERS: http://user:5001
+      COMPANIES: http://company:5002
+      JOBS: http://job:5002
+      RESUMES: http://resume:5002
+  ai:
+    build: {context: ., args: {MODULE: Services/portal}}
+    restart: on-failure
+    depends_on: [postgres, registry, config, user, redis]
+    environment:
+      <<: *shared
+      SERVICE: ai-service
+      SPRING_PROFILES_ACTIVE: ai
+      USERS: http://user:5001
+      COMPANIES: http://company:5002
+      JOBS: http://job:5002
+      RESUMES: http://resume:5002
+      CACHE: redis
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
+  notification:
+    build: {context: ., args: {MODULE: Services/portal}}
+    restart: on-failure
+    depends_on: [postgres, registry, config, user, kafka, mail]
+    environment:
+      <<: *shared
+      SERVICE: notification-service
+      SPRING_PROFILES_ACTIVE: notification
+      USERS: http://user:5001
+      COMPANIES: http://company:5002
+      JOBS: http://job:5002
+      RESUMES: http://resume:5002
+      BROKER: kafka:9092
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "false"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "false"
 volumes:
   portal-data:

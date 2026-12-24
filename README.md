@@ -26,6 +26,14 @@ Open [the portal](http://localhost:5173), [Eureka](http://localhost:8761) and [t
 
 Use unquoted KEY=value lines as in .env.example. Keep .env private. POSTGRES_PASSWORD initializes the local database on first use. Changing that variable later does not update the database role. JWT_SECRET must contain at least 32 random bytes. Changing it invalidates tokens. Only the AI service consumes GEMINI_API_KEY. Set GEMINI_MODEL to select another available model. The default is gemini-3.1-flash-lite. Recreate the AI service after key changes with `docker compose up -d --no-deps --force-recreate ai`. Without a key the other features work and AI calls return 503. Gemini quota and billing depend on the Google project. Clicking an AI action sends relevant text to Google. Use synthetic data for demos.
 
+### Local demo accounts and resume uploads
+
+With the local Compose stack running, run `node scripts/demo.mjs` from the repository root. It creates fictional companies, vacancies, candidates, resumes and applications. It promotes its own demo admin through the local Postgres container. Keep this setup on your development machine with local Mailpit.
+
+Open [Sign in](http://localhost:5173/login) and use the generated passwords in the private, Git-ignored `.env.demo` file. The three main addresses are `seeker@demo.findmejob.test`, `employer@demo.findmejob.test` and `admin@demo.findmejob.test`. Keep the file while using this database. Reruns reuse the accounts and skip existing applications.
+
+In [Resumes](http://localhost:5173/resumes) or during an application, select **Upload resume** and choose a PDF or DOCX up to 5 MB. The receiving employer can download the submitted copy even after the candidate deletes the original. Files stay private and are not converted to editable sections or sent to Gemini. Use the resume builder for structured AI feedback.
+
 ### Try the workflow
 
 1. Join as an employer. Open Company, create a profile, then open My jobs and publish a vacancy.

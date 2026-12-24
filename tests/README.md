@@ -24,3 +24,5 @@ node tests/ai.mjs
 node tests/coach.mjs
 node tests/funnel.mjs
 ```
+
+Run `API=http://127.0.0.1:5173/api node tests/documents.mjs` on a disposable local stack to check resume uploads, download permissions, validation and application copies. This creates test accounts.

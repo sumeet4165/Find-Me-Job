@@ -71,3 +71,5 @@ The startup script completed on this Mac with an existing Docker volume. The Rea
 The demo informed the UI and features. Candidate percentages show exact skill overlap. Automatic review lists never change hiring status. Employers make shortlisting decisions. External mail, public hosting, pixel-by-pixel video comparison and exhaustive browser testing were not performed. The browser check verified filtering, registration, a Classic resume with a structured skill, and live Gemini feedback on retry. The last round of local test records was removed.
 
 - [x] PDF and DOCX uploads, byte-for-byte downloads, role and owner access, invalid files, size limits and independent application snapshots verified through nginx.
+
+- [x] Verified local demo logins and repeat runs with 6 companies, 18 public jobs, 9 resumes and 21 applications. Documented private file uploads and testing.

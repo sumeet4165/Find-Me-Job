@@ -1,0 +1,472 @@
+import React, { useState, useEffect } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Fields, Field, Form, AI, Output } from "./shared";
+import { api, save, usePortal, run } from "./store";
+import {
+  sections,
+  templates,
+  rows,
+  lines,
+  contact,
+  evidence,
+  pdf,
+} from "./resumeData";
+import { JobCard, Gap } from "./Jobs";
+import { openJobs } from "./search";
+import {
+  FileText,
+  Sparkles,
+  Target,
+  Compass,
+  PenLine,
+  Plus,
+} from "lucide-react";
+
+export function Paper({ data: d }) {
+  return (
+    <article className={"paper " + (d.template || "Professional")}>
+      <section>
+        <h2>{d.fullName || d.name}</h2>
+        <b>{d.headline}</b>
+        <p>{contact(d)}</p>
+      </section>
+      <p>{d.summary}</p>
+      {Object.keys(sections).map(
+        (k) =>
+          lines(d, k).length > 0 && (
+            <section key={k}>
+              <h3>{k}</h3>
+              {lines(d, k).map((v, i) => (
+                <p key={i}>{v}</p>
+              ))}
+            </section>
+          ),
+      )}
+    </article>
+  );
+}
+function Preview({ data }) {
+  return (
+    <>
+      <div className="row">
+        <button
+          type="button"
+          onClick={() =>
+            run(async () => {
+              (await pdf(data)).save("Resume.pdf");
+            })
+          }
+        >
+          Download PDF
+        </button>
+        <button className="soft" type="button" onClick={() => window.print()}>
+          Print preview
+        </button>
+      </div>
+      <Paper data={data} />
+    </>
+  );
+}
+export function PublicResume() {
+  const { token } = useParams(),
+    [data, set] = useState();
+  useEffect(() => {
+    api("/resumes/public/" + token)
+      .then(set)
+      .catch(() => set(null));
+  }, [token]);
+  return data ? (
+    <section className="narrow">
+      <Preview data={data} />
+    </section>
+  ) : (
+    <p>
+      {data === null ? "This resume link is unavailable." : "Loading resume…"}
+    </p>
+  );
+}
+function Editor({ record, close }) {
+  const [data, set] = useState(record.data);
+  return (
+    <div className="columns editor">
+      <Form
+        title="Resume editor"
+        submit={async () => {
+          await save(
+            "/resumes" + (record.id ? "/" + record.id : ""),
+            data,
+            record.id ? "PUT" : "POST",
+          );
+          close();
+        }}
+      >
+        <Fields
+          data={data}
+          set={set}
+          fields={{
+            name: ["Resume label", "text", true],
+            template: ["Template", templates],
+            fullName: "Full name",
+            headline: "Professional title",
+            contact: "Email",
+            phone: "Phone",
+            city: "Location",
+            website: "Portfolio",
+            summary: ["Summary", "area"],
+          }}
+        />
+        <AI
+          task="resume"
+          input={evidence(data)}
+          set={(summary) => set({ ...data, summary })}
+        >
+          Draft summary
+        </AI>
+        {Object.entries(sections).map(([k, labels]) => {
+          const values = rows(data, k),
+            change = (list) => set({ ...data, [k]: list });
+          return (
+            <details key={k}>
+              <summary>
+                {k.toUpperCase()} · {values.length}
+              </summary>
+              {values.map((row, i) => (
+                <div className="stack insight" key={i}>
+                  <Fields
+                    data={row}
+                    fields={Object.fromEntries(
+                      labels.map((l) => [
+                        l,
+                        ["Achievements", "Description"].includes(l)
+                          ? [l, "area"]
+                          : l,
+                      ]),
+                    )}
+                    set={(v) => change(values.map((r, j) => (i === j ? v : r)))}
+                  />
+                  <button
+                    type="button"
+                    className="quiet"
+                    onClick={() => change(values.filter((r, j) => i !== j))}
+                  >
+                    Remove entry
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                className="soft"
+                onClick={() => change([...values, {}])}
+              >
+                + Add {k}
+              </button>
+            </details>
+          );
+        })}
+        <button className="quiet" type="button" onClick={close}>
+          Cancel
+        </button>
+      </Form>
+      <aside className="stack">
+        <Preview data={data} />
+      </aside>
+    </div>
+  );
+}
+export function Resumes() {
+  const { resumes, user } = usePortal(),
+    [item, edit] = useState(null),
+    [preview, view] = useState(null),
+    [copied, copy] = useState(null);
+  const create = (template) =>
+    edit({
+      data: {
+        name: "My resume",
+        fullName: user.fullName,
+        contact: user.email,
+        phone: user.phone || "",
+        template,
+      },
+    });
+  if (item) return <Editor record={item} close={() => edit(null)} />;
+  if (preview)
+    return (
+      <section className="narrow stack">
+        <button className="quiet" onClick={() => view(null)}>
+          ← My resumes
+        </button>
+        <Preview data={preview} />
+      </section>
+    );
+  return (
+    <>
+      <div className="row spread">
+        <h1>My resumes</h1>
+        <button onClick={() => create(templates[0])}>
+          <Plus />
+          New resume
+        </button>
+      </div>
+      {resumes.some((r) => r.data.primary) && (
+        <p className="notice">
+          ★ Default resume · {resumes.find((r) => r.data.primary).data.name}
+        </p>
+      )}
+      <div className="grid">
+        {resumes.map(({ id, data: d }) => (
+          <section key={id} className="panel stack">
+            <div className="mini">
+              <Paper data={d} />
+            </div>
+            <div className="row spread">
+              <h2>{d.name}</h2>
+              <span className="pill">{d.template || templates[0]}</span>
+            </div>
+            <label>
+              Completion · {d.score}%<progress max="100" value={d.score} />
+            </label>
+            <div className="row">
+              <button className="soft" onClick={() => view(d)}>
+                View
+              </button>
+              <button onClick={() => edit({ id, data: d })}>Edit</button>
+              <button
+                className="quiet"
+                onClick={() =>
+                  confirm("Delete resume?") &&
+                  run(() => save("/resumes/" + id, null, "DELETE"))
+                }
+              >
+                Delete
+              </button>
+            </div>
+            <Link className="btn soft" to={"/tools?task=feedback&cv=" + id}>
+              ✧ AI career feedback
+            </Link>
+            {!d.primary && (
+              <button
+                className="quiet"
+                onClick={() =>
+                  run(() => save("/resumes/" + id + "/default", null, "PUT"))
+                }
+              >
+                Set as default
+              </button>
+            )}
+            <button
+              className="quiet"
+              onClick={() => {
+                if (
+                  d.shareId ||
+                  confirm(
+                    "Anyone with the link will see the entire resume including contact details. Share?",
+                  )
+                )
+                  run(() =>
+                    save(
+                      "/resumes/" + id + "/visibility/" + !d.shareId,
+                      null,
+                      "PUT",
+                    ),
+                  );
+              }}
+            >
+              {d.shareId
+                ? "Public · Revoke link"
+                : "Private · Create public link"}
+            </button>
+            {d.shareId && (
+              <button
+                onClick={() =>
+                  run(async () => {
+                    await navigator.clipboard.writeText(
+                      location.origin + "/cv/" + d.shareId,
+                    );
+                    copy(id);
+                  })
+                }
+              >
+                {copied === id ? "Copied" : "Copy public link"}
+              </button>
+            )}
+          </section>
+        ))}
+      </div>
+      <h2>Resume templates</h2>
+      <div className="templateGrid">
+        {templates.map((t) => (
+          <button key={t} className="panel stack" onClick={() => create(t)}>
+            <div className="mini">
+              <Paper
+                data={{
+                  template: t,
+                  fullName: user.fullName,
+                  contact: user.email,
+                  headline: t,
+                  skills: "Skills",
+                  experience: "Experience",
+                }}
+              />
+            </div>
+            {t}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+const tasks = {
+  analyze: ["Resume analyzer", FileText],
+  cover: ["Cover letter builder", PenLine],
+  gap: ["Skill gap analyzer", Target],
+  recommend: ["Job match recommendations", Compass],
+  feedback: ["AI career feedback", Sparkles],
+};
+export function Tools() {
+  const { jobs, companies, resumes = [] } = usePortal(),
+    [params] = useSearchParams();
+  const task = params.get("task"),
+    [cv, select] = useState(params.get("cv") || ""),
+    [job, choose] = useState(""),
+    [out, set] = useState(null);
+  const active = openJobs(jobs, companies),
+    r =
+      resumes.find((x) => x.id == cv) ||
+      resumes.find((x) => x.data.primary) ||
+      resumes[0],
+    role = active.find((x) => x.id == job) || active[0];
+  useEffect(() => {
+    set(null);
+    select(params.get("cv") || "");
+  }, [params]);
+  if (!Object.hasOwn(tasks, task))
+    return (
+      <>
+        <h1>AI-powered tools</h1>
+        <p>Choose a tool to work with your resume and active openings.</p>
+        <div className="tools">
+          {Object.entries(tasks).map(([k, [name, Icon]]) => (
+            <Link key={k} className="panel stack" to={"/tools?task=" + k}>
+              <Icon />
+              <h2>{name}</h2>
+              <span>Try now →</span>
+            </Link>
+          ))}
+        </div>
+      </>
+    );
+  if (!r)
+    return (
+      <Link className="btn" to="/resumes">
+        Create a resume first
+      </Link>
+    );
+  const needsJob = ["gap", "cover"].includes(task);
+  return (
+    <section className="stack">
+      <Link to="/tools">← All AI tools</Link>
+      <h1>{tasks[task][0]}</h1>
+      <p>Uses Google Gemini. Check your resume text before sharing it.</p>
+      {task !== "gap" && (
+        <label>
+          Resume
+          <select
+            value={r.id}
+            onChange={(e) => {
+              select(e.target.value);
+              set(null);
+            }}
+          >
+            {resumes.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.data.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {needsJob && role && (
+        <label>
+          Job
+          <select
+            value={role.id}
+            onChange={(e) => {
+              choose(e.target.value);
+              set(null);
+            }}
+          >
+            {active.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.data.title} · {x.data.company}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {(needsJob || task === "recommend") && !role ? (
+        <p>There are no open jobs yet.</p>
+      ) : task === "gap" ? (
+        <Gap key={role.id} job={role.data} />
+      ) : (
+        <AI
+          task={task === "analyze" ? "feedback" : task}
+          input={{
+            resume: evidence(r.data),
+            job: needsJob ? role?.data : undefined,
+            catalog:
+              task === "recommend"
+                ? active
+                    .slice(0, 40)
+                    .map(({ id, data: d }) => ({
+                      id,
+                      title: d.title,
+                      skills: d.skills,
+                      location: d.location,
+                    }))
+                : undefined,
+          }}
+          set={(s) => set(task === "cover" ? s : JSON.parse(s))}
+        >
+          Generate
+        </AI>
+      )}
+      {out && task === "cover" && typeof out === "string" && (
+        <>
+          <Field label="Cover letter" area value={out} onChange={set} />
+          <button onClick={() => run(() => navigator.clipboard.writeText(out))}>
+            Copy letter
+          </button>
+        </>
+      )}
+      {out && task === "recommend" && (
+        <>
+          {!out.matches?.length && <p>No relevant openings found.</p>}
+          {out.matches?.map((m) => {
+            const j = active.find((x) => x.id == m.id);
+            return (
+              j && (
+                <section key={j.id}>
+                  <p className="insight">{m.reason}</p>
+                  <JobCard job={j} />
+                </section>
+              )
+            );
+          })}
+        </>
+      )}
+      {out?.score != null && (
+        <section className="panel stack">
+          <h2>Profile strength · {out.score}/100</h2>
+          <progress max="100" value={out.score} />
+          {["strengths", "gaps", "improvements", "targets"].map((k) => (
+            <div key={k}>
+              <b>{k.toUpperCase()}</b>
+              <Output values={out[k]} />
+            </div>
+          ))}
+          <Link to="/tools?task=recommend">Find matching jobs →</Link>
+        </section>
+      )}
+    </section>
+  );
+}

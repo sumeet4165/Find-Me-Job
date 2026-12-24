@@ -5,114 +5,6 @@ import { Check, Plus } from "lucide-react";
 import { usePortal, save, run } from "./store";
 import { Fields, Form, AI } from "./shared";
 
-function Resumes() {
-  const { resumes, user } = usePortal();
-  const [item, edit] = useState(null);
-  const data = item?.data,
-    set = (data) => edit({ ...item, data });
-  return (
-    <>
-      <div className="row spread">
-        <h1>My resumes</h1>
-        <button
-          onClick={() =>
-            edit({ data: { name: user.fullName, contact: user.email } })
-          }
-        >
-          <Plus />
-          New resume
-        </button>
-      </div>
-      {item ? (
-        <Form
-          title="Resume editor"
-          submit={async () => {
-            await save(
-              "/resumes" + (item.id ? "/" + item.id : ""),
-              data,
-              item.id ? "PUT" : "POST",
-            );
-            edit(null);
-          }}
-        >
-          <Fields
-            data={data}
-            set={set}
-            fields={{
-              name: ["Resume name", "text", true],
-              contact: "Contact information",
-              summary: ["Professional summary", "area"],
-            }}
-          />
-          <AI
-            task="resume"
-            input={{
-              skills: data.skills,
-              experience: data.experience,
-              education: data.education,
-            }}
-            set={(summary) => set({ ...data, summary })}
-          >
-            Draft summary from experience
-          </AI>
-          <Fields
-            data={data}
-            set={set}
-            fields={{
-              experience: ["Work experience", "area"],
-              education: ["Education", "area"],
-              skills: "Skills",
-              projects: ["Projects", "area"],
-              certifications: "Certifications",
-              awards: "Awards",
-              languages: "Languages",
-            }}
-          />
-          <button className="soft" type="button" onClick={() => edit(null)}>
-            Cancel
-          </button>
-        </Form>
-      ) : (
-        <div className="grid">
-          {resumes.map((r) => (
-            <section key={r.id} className="panel stack">
-              <h2>{r.data.name}</h2>
-              <p>
-                {r.data.score}% complete {r.data.primary && "· Default"}
-              </p>
-              <progress max="100" value={r.data.score} />
-              <button onClick={() => edit(r)}>Edit resume</button>
-              {!r.data.primary && (
-                <button
-                  className="soft"
-                  onClick={() =>
-                    run(() =>
-                      save("/resumes/" + r.id + "/default", null, "PUT"),
-                    )
-                  }
-                >
-                  Make default
-                </button>
-              )}
-              <button
-                className="quiet"
-                onClick={() =>
-                  confirm("Delete this resume?") &&
-                  run(() => save("/resumes/" + r.id, null, "DELETE"))
-                }
-              >
-                Delete
-              </button>
-            </section>
-          ))}
-        </div>
-      )}
-      {!item && !resumes.length && (
-        <p>Create a resume to compare skills and apply for roles.</p>
-      )}
-    </>
-  );
-}
 function Apply() {
   const { resumes, jobs } = usePortal(),
     { id } = useParams(),
@@ -123,6 +15,7 @@ function Apply() {
       jobId: Number(id),
       resumeId: (resumes.find((r) => r.data.primary) || resumes[0])?.id,
     });
+  const [tips, showTips] = useState("");
   const cv = resumes.find((r) => r.id === data.resumeId)?.data;
   if (!cv)
     return (
@@ -178,11 +71,41 @@ function Apply() {
             >
               Draft letter
             </AI>
+            <div className="row">
+              <button
+                type="button"
+                className="soft"
+                onClick={() =>
+                  run(() => navigator.clipboard.writeText(data.cover || ""))
+                }
+              >
+                Copy
+              </button>
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => set({ ...data, cover: "" })}
+              >
+                Clear
+              </button>
+            </div>
+            <AI
+              task="tips"
+              input={{ job, skills: cv.skills, experience: cv.experience }}
+              set={showTips}
+            >
+              Personalized writing tips
+            </AI>
+            {tips && <p className="insight">{tips}</p>}
           </>
         )}
         {step === 2 && (
           <Fields
-            fields={{ additional: ["Availability and other details", "area"] }}
+            fields={{
+              expectedSalary: ["Expected annual salary", "number"],
+              availableFrom: ["Available from", "date"],
+              additional: ["Availability and other details", "area"],
+            }}
             data={data}
             set={set}
           />
@@ -192,6 +115,10 @@ function Apply() {
             <b>{cv.name}</b>
             <p>{cv.contact}</p>
             <p>{data.cover}</p>
+            <p>
+              Expected salary · {data.expectedSalary || "Flexible"} · Available{" "}
+              {data.availableFrom || "by arrangement"}
+            </p>
             <p>{data.additional}</p>
           </>
         )}
@@ -205,4 +132,4 @@ function Apply() {
   );
 }
 
-export { Resumes, Apply };
+export { Apply };

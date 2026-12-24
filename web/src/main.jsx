@@ -1,3 +1,4 @@
+import { Resumes, Tools, PublicResume } from "./Resume";
 import React from "react";
 import { useEffect } from "react";
 import {
@@ -14,7 +15,7 @@ import { store, usePortal, error, run, refresh } from "./store";
 import { seeker, employer, admin } from "./shared";
 import { Auth, Profile } from "./Account";
 import { Jobs, Details } from "./Jobs";
-import { Resumes, Apply } from "./Candidate";
+import { Apply } from "./Candidate";
 import { Applications } from "./Applications";
 import { Dashboard, Company, ManageJobs, Admin } from "./Workspace";
 import { createRoot } from "react-dom/client";
@@ -24,6 +25,7 @@ import "./style.css";
 const links = {
   [seeker]: {
     "/": "Find jobs",
+    "/tools": "AI tools",
     "/saved": "Saved jobs",
     "/applications": "Applications",
     "/resumes": "Resumes",
@@ -117,6 +119,7 @@ function App() {
             />
             <Route path="/login" element={<Auth key="login" />} />
             <Route path="/signup" element={<Auth signup key="new" />} />
+            <Route path="/cv/:token" element={<PublicResume />} />
             <Route path="/jobs/:id" element={<Details />} />
             {user && (
               <>
@@ -128,6 +131,7 @@ function App() {
               <>
                 <Route path="/saved" element={<Jobs savedOnly />} />
                 <Route path="/resumes" element={<Resumes />} />
+                <Route path="/tools" element={<Tools />} />
                 <Route path="/apply/:id" element={<Apply />} />
               </>
             )}

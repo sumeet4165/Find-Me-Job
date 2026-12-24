@@ -662,3 +662,124 @@ summary {
     gap: 8px;
   }
 }
+.paper {
+  background: white;
+  box-shadow: 0 3px 20px #12172d12;
+  min-height: 470px;
+  padding: 34px;
+  overflow-wrap: anywhere;
+  color: #181b35;
+  text-align: left;
+  white-space: normal;
+}
+.paper h3 {
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  border-bottom: 1px solid #ccd0d9;
+  font-size: 12px;
+  margin: 18px 0 6px;
+}
+.paper section:first-child {
+  padding: 18px;
+  background: #1c2045;
+  color: #fff;
+  margin: -34px -34px 24px;
+}
+.paper section:first-child p {
+  color: inherit;
+}
+.paper h2 {
+  font-size: 25px;
+}
+.paper.Classic {
+  font-family: Georgia, serif;
+}
+.Classic section:first-child,
+.Minimal section:first-child {
+  background: white;
+  color: #141729;
+  border-bottom: 2px solid;
+}
+.Classic section:first-child {
+  text-align: center;
+}
+.Modern section:first-child {
+  background: #245dad;
+}
+.Modern {
+  border-left: 8px solid #245dad;
+}
+.Minimal h3 {
+  border: 0;
+}
+.mini {
+  overflow: hidden;
+  height: 130px;
+  background: #f0f3f9;
+  width: 100%;
+}
+.mini .paper {
+  transform: scale(0.55);
+  transform-origin: top left;
+  width: 182%;
+}
+.templateGrid,
+.tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 22px auto;
+}
+.templateGrid button {
+  color: var(--green);
+  padding: 10px;
+}
+.templateGrid button:hover {
+  background: #ebeefe;
+}
+.tools {
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+}
+.tools svg {
+  width: 28px;
+  height: 28px;
+}
+.notice {
+  background: #fff8df;
+  padding: 16px;
+  margin-bottom: 20px;
+  border-radius: 10px;
+}
+.editor {
+  grid-template-columns: 1fr 1fr;
+}
+.editor form {
+  width: 100%;
+  margin: 0;
+}
+.editor aside {
+  position: sticky;
+  top: 96px;
+}
+@media (max-width: 760px) {
+  .editor {
+    grid-template-columns: 100%;
+  }
+  .editor aside {
+    position: static;
+  }
+}
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .paper,
+  .paper * {
+    visibility: visible;
+  }
+  .paper {
+    position: absolute;
+    inset: 0;
+    box-shadow: none;
+  }
+}

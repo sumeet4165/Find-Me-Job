@@ -783,3 +783,135 @@ summary {
     box-shadow: none;
   }
 }
+footer {
+  display: flex;
+  justify-content: center;
+  gap: 36px;
+  flex-wrap: wrap;
+  padding: 44px;
+  background: white;
+  border-top: 1px solid var(--line);
+}
+.bell {
+  position: relative;
+}
+.bell b {
+  font-size: 11px;
+}
+.inbox {
+  position: absolute;
+  top: 43px;
+  right: 0;
+  z-index: 8;
+  width: 300px;
+  max-height: 60vh;
+  overflow: auto;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.stats h1 {
+  margin: 8px 0 0;
+}
+.scroll {
+  overflow: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+td,
+th {
+  padding: 15px 10px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  color: #606981;
+  background: #f8f9fc;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 110px 1fr 22px;
+  align-items: center;
+  gap: 12px;
+}
+.ring {
+  background: conic-gradient(#249779 var(--pct), #eef0f7 0);
+  padding: 12px;
+  border-radius: 50%;
+  margin: auto;
+}
+.ring b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: white;
+  width: 118px;
+  height: 118px;
+  font-size: 26px;
+}
+.event {
+  border-left: 3px solid #454b99;
+  padding-left: 14px;
+}
+@media (min-width: 1050px) {
+  .side {
+    margin-left: 220px;
+  }
+  .side nav {
+    justify-content: flex-end;
+  }
+  .side .logo {
+    position: fixed;
+    left: 24px;
+    top: 19px;
+    z-index: 5;
+    color: white;
+  }
+  .side .links {
+    position: fixed;
+    inset: 0 auto 0 0;
+    margin: 0;
+    width: 220px;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 100px 14px 24px;
+    gap: 8px;
+    background: #111332;
+  }
+  .side .links a {
+    padding: 13px 18px;
+    color: #d9ddf7;
+    border-radius: 8px;
+  }
+  .side .links a.active,
+  .side .links a:hover {
+    background: #33366a;
+    color: white;
+  }
+  .side ~ main {
+    margin-left: 220px;
+    max-width: 1480px;
+  }
+}
+@media (max-width: 760px) {
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .inbox {
+    position: fixed;
+    top: 80px;
+    right: 10px;
+  }
+  .bar {
+    grid-template-columns: 84px 1fr 18px;
+  }
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

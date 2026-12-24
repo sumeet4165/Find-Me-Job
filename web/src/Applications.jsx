@@ -1,114 +1,491 @@
-import React from "react";
-import { useState, useEffect } from "react";
-import { usePortal, api, save, run } from "./store";
-import { employer, Field, AI } from "./shared";
-
-function Applications() {
-  const { applications, user } = usePortal();
+import React, { useState, useEffect } from "react";
+import { Link, useParams } from "react-router-dom";
+import { usePortal, api, run, save } from "./store";
+import { AI, Field, employer, admin } from "./shared";
+import { Paper } from "./Resume";
+import { metrics, statuses, terminal } from "./insights";
+import { Bell, ArrowUpRight } from "lucide-react";
+const date = (v) => new Date(v).toLocaleString();
+export function Alerts() {
+  const { user, alerts = [] } = usePortal();
+  const [open, toggle] = useState(false),
+    [items, set] = useState(alerts);
+  useEffect(() => set(alerts), [alerts]);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden)
+        api("/applications/alerts")
+          .then(set)
+          .catch(() => {});
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [user.id]);
+  const unread = items.filter((a) => !a.data.seen).length;
   return (
-    <>
-      <h1>{user.role === employer ? "Applicants" : "My applications"}</h1>
-      <div className="stack">
-        {!applications.length && <p>No applications yet.</p>}
-        {applications.map((a) => (
-          <section className="panel stack" key={a.id}>
-            <div className="row spread">
-              <h2>{a.data.title}</h2>
-              <span className="pill">{a.data.status}</span>
-            </div>
-            <p>
-              {a.data.company} · {a.created.slice(0, 10)}
-            </p>
-            {user.role === employer ? (
-              <Review item={a} />
-            ) : (
-              <p>{a.data.cover}</p>
-            )}
-          </section>
-        ))}
-      </div>
-    </>
+    <div className="bell">
+      <button
+        className="icon"
+        aria-label="Notifications"
+        onClick={() => toggle(!open)}
+      >
+        <Bell />
+        {unread > 0 && <b>{unread}</b>}
+      </button>
+      {open && (
+        <div className="panel stack inbox">
+          <div className="row spread">
+            <b>Notifications</b>
+            <button
+              className="quiet"
+              onClick={() =>
+                run(() => save("/applications/alerts/read", null, "PUT"))
+              }
+            >
+              Mark all read
+            </button>
+          </div>
+          {!items.length && <p>No updates yet.</p>}
+          {items.map((a) => (
+            <Link key={a.id} to="/applications" onClick={() => toggle(false)}>
+              {!a.data.seen && "● "}
+              {a.data.message}
+              <p>{date(a.created)}</p>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+function Timeline({ item }) {
+  const d = item.data;
+  return (
+    <section className="stack">
+      <h2>Status history</h2>
+      {(d.history || [{ status: d.status, at: item.created }]).map((h, i) => (
+        <div key={i} className="event">
+          <b>{h.status}</b>
+          <p>{date(h.at)}</p>
+          {h.interview && <p>Interview · {date(h.interview)}</p>}
+        </div>
+      ))}
+    </section>
   );
 }
 function Review({ item }) {
-  const d = item.data,
+  const { jobs, reviews } = usePortal(),
+    d = item.data,
     path = "/applications/" + item.id;
-  const { jobs } = usePortal();
   const [notes, set] = useState([]),
     [note, write] = useState(""),
-    [result, show] = useState("");
+    [status, change] = useState("Reviewing"),
+    [time, schedule] = useState("");
   const read = async () => set(await api(path + "/notes"));
   useEffect(() => {
     run(read);
   }, [path]);
+  const job = jobs.find((j) => j.id === d.jobId)?.data;
+  const summary = reviews.find((r) => r.owner === item.id)?.data.summary;
   return (
     <>
-      <b>
-        {d.name} · {d.email}
-      </b>
-      <details>
-        <summary>View application</summary>
-        <p>{d.cover}</p>
-        <p>{d.additional}</p>
-        {Object.entries(d.resume)
-          .filter(([k]) => !["primary", "score"].includes(k))
-          .map(([k, v]) => (
-            <p key={k}>
-              <b>{k}</b> · {v}
+      <Link to="/applications">← All applications</Link>
+      <h1>
+        {d.name} · {d.title}
+      </h1>
+      <p>{d.email}</p>
+      <div className="columns">
+        <section className="stack">
+          <div className="panel stack">
+            <h2>Application details</h2>
+            <p>
+              Applied {date(item.created)} · Salary{" "}
+              {d.expectedSalary || "Flexible"} · Available{" "}
+              {d.availableFrom || "By arrangement"}
             </p>
-          ))}
-      </details>
-      <Field
-        label="Application status"
-        options={[
-          "Submitted",
-          "Reviewing",
-          "Shortlisted",
-          "Interview",
-          "Rejected",
-          "Hired",
-        ]}
-        value={d.status}
-        onChange={(v) =>
-          v !== "Submitted" && run(() => save(path + "/" + v, null, "PUT"))
-        }
-      />
-      <AI
-        task="screen"
-        input={{
-          requirements: jobs.find((j) => j.id === d.jobId)?.data.skills,
-          skills: d.resume.skills,
-          experience: d.resume.experience,
-        }}
-        set={show}
-      >
-        Review skill evidence
-      </AI>
-      {result && <p className="insight">{result}</p>}
-      {notes.map((n) => (
-        <p key={n.id}>{n.data.text}</p>
-      ))}
-      <div className="row">
-        <input
-          placeholder="Private note"
-          value={note}
-          onChange={(e) => write(e.target.value)}
-        />
-        <button
-          disabled={!note.trim()}
-          onClick={() =>
-            run(async () => {
-              await api(path + "/notes", { text: note });
-              write("");
-              await read();
-            })
-          }
-        >
-          Add note
-        </button>
+            <p>{d.additional}</p>
+            <b>Cover letter</b>
+            <p>{d.cover || "No letter attached"}</p>
+          </div>
+          <div className="panel stack">
+            <h2>Internal notes</h2>
+            {notes.map((n) => (
+              <p key={n.id}>
+                {n.data.text} · {date(n.created)}
+              </p>
+            ))}
+            <Field area label="Private note" value={note} onChange={write} />
+            <button
+              disabled={!note.trim()}
+              onClick={() =>
+                run(async () => {
+                  await api(path + "/notes", { text: note });
+                  write("");
+                  await read();
+                })
+              }
+            >
+              Add note
+            </button>
+          </div>
+          <Paper data={d.resume} />
+        </section>
+        <aside className="stack">
+          <section className="panel stack">
+            <small>Current status</small>
+            <h2>{d.status}</h2>
+            {!terminal(d.status) && (
+              <>
+                <Field
+                  label="New status"
+                  options={statuses.slice(1, -1)}
+                  value={status}
+                  onChange={change}
+                />
+                {status === "Interview" && (
+                  <Field
+                    type="datetime-local"
+                    label="Interview in your local time"
+                    value={time}
+                    onChange={schedule}
+                  />
+                )}
+                <button
+                  disabled={status === "Interview" && !time}
+                  onClick={() =>
+                    run(async () => {
+                      await save(
+                        path + "/" + status,
+                        {
+                          note,
+                          interview:
+                            status === "Interview"
+                              ? new Date(time).toISOString()
+                              : "",
+                        },
+                        "PUT",
+                      );
+                      write("");
+                      await read();
+                    })
+                  }
+                >
+                  Update status {note ? "with note" : ""}
+                </button>
+              </>
+            )}
+          </section>
+          <section className="panel">
+            <Timeline item={item} />
+          </section>
+          <section className="panel stack">
+            <h2>Technical evidence</h2>
+            <p>
+              Check the resume before making a decision. Gemini summarizes
+              stated skills.
+            </p>
+            <AI
+              task="screen"
+              input={{
+                requirements: job?.requirements,
+                skillsNeeded: job?.skills,
+                skills: d.resume.skills,
+                experience: d.resume.experience,
+              }}
+              set={(summary) =>
+                save(path + "/review/evidence", { summary }, "PUT")
+              }
+            >
+              Review skill evidence
+            </AI>
+            {summary && <p className="insight">{summary}</p>}
+          </section>
+        </aside>
       </div>
     </>
   );
 }
-
-export { Applications };
+function Table({ apps }) {
+  const { reviews = [] } = usePortal();
+  return (
+    <div className="panel scroll">
+      <table>
+        <thead>
+          <tr>
+            {[
+              "Candidate",
+              "Job position",
+              "Status",
+              "Evidence",
+              "Applied",
+              "Action",
+            ].map((t) => (
+              <th key={t}>{t}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {apps.map((a) => (
+            <tr key={a.id}>
+              <td>
+                <b>{a.data.name}</b>
+                <p>{a.data.email}</p>
+              </td>
+              <td>{a.data.title}</td>
+              <td>
+                <span className="pill">{a.data.status}</span>
+              </td>
+              <td>{reviews.some((r) => r.owner === a.id) ? "Ready" : "—"}</td>
+              <td>{a.created.slice(0, 10)}</td>
+              <td>
+                <Link to={"/applications/" + a.id}>
+                  Review <ArrowUpRight />
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!apps.length && <p>No applications to show.</p>}
+    </div>
+  );
+}
+export function Applications({ directory = false }) {
+  const { user, applications } = usePortal(),
+    { id } = useParams();
+  const [q, set] = useState(""),
+    [filter, select] = useState("");
+  const list = applications.filter(
+    (a) =>
+      (!filter || a.data.status === filter) &&
+      [a.data.title, a.data.name, a.data.email, a.data.company]
+        .join(" ")
+        .toLowerCase()
+        .includes(q.toLowerCase()),
+  );
+  const item = applications.find((a) => a.id == id);
+  if (item && user.role === employer)
+    return <Review key={item.id} item={item} />;
+  return (
+    <section className="stack">
+      <h1>
+        {directory
+          ? "Candidates"
+          : user.role === employer
+            ? "Applications"
+            : "My applications"}
+      </h1>
+      <div className="row">
+        <input
+          placeholder="Search applications"
+          value={q}
+          onChange={(e) => set(e.target.value)}
+        />
+        <select
+          aria-label="Filter status"
+          value={filter}
+          onChange={(e) => select(e.target.value)}
+        >
+          <option value="">All statuses</option>
+          {statuses.map((s) => (
+            <option key={s}>{s}</option>
+          ))}
+        </select>
+      </div>
+      {directory ? (
+        <div className="grid">
+          {[...new Set(list.map((a) => a.owner))].map((owner) => {
+            const group = list.filter((a) => a.owner === owner);
+            return (
+              <section className="panel stack" key={owner}>
+                <h2>{group[0].data.name}</h2>
+                <p>{group[0].data.email}</p>
+                {group.map((a) => (
+                  <Link key={a.id} to={"/applications/" + a.id}>
+                    {a.data.title} · {a.data.status} →
+                  </Link>
+                ))}
+              </section>
+            );
+          })}
+        </div>
+      ) : user.role === employer ? (
+        <Table apps={list} />
+      ) : (
+        <>
+          {!list.length && <p>No applications yet.</p>}
+          {list.map((a) => (
+            <article className="panel stack" key={a.id}>
+              <div className="row spread">
+                <h2>{a.data.title}</h2>
+                <span className="pill">{a.data.status}</span>
+              </div>
+              <p>
+                {a.data.company} · {date(a.created)}
+              </p>
+              <progress
+                max="5"
+                value={Math.min(statuses.indexOf(a.data.status) + 1, 5)}
+              />
+              <details>
+                <summary>View status history</summary>
+                <Timeline item={a} />
+              </details>
+              <div className="row spread">
+                <Link to={"/jobs/" + a.data.jobId}>View job →</Link>
+                {!terminal(a.data.status) && user.role !== admin && (
+                  <button
+                    className="quiet"
+                    onClick={() =>
+                      confirm("Withdraw this application?") &&
+                      run(() =>
+                        save(
+                          "/applications/" + a.id + "/Withdrawn",
+                          null,
+                          "PUT",
+                        ),
+                      )
+                    }
+                  >
+                    Withdraw
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}
+export function Dashboard({ screening = false }) {
+  const {
+      user,
+      applications: apps,
+      reviews = [],
+      jobs,
+      users,
+      companies,
+      mine = [],
+    } = usePortal(),
+    m = metrics(apps, reviews),
+    isAdmin = user.role === admin;
+  const open = mine.filter((j) => !["Closed", "Draft"].includes(j.data.status));
+  const stats = isAdmin
+    ? {
+        Users: users.length,
+        Companies: companies.length,
+        Jobs: jobs.length,
+        Applications: apps.length,
+      }
+    : screening
+      ? {
+          "Applications today": m.today,
+          "Reviewed today": m.reviewedToday,
+          Shortlisted: m.counts.Shortlisted,
+          "Awaiting review": m.queue.length,
+        }
+      : {
+          "Active jobs": open.length,
+          Applications: apps.length,
+          Interviews: m.counts.Interview,
+          Hired: m.counts.Hired,
+        };
+  return (
+    <section className="stack">
+      <div className="row spread">
+        <h1>
+          {isAdmin
+            ? "Admin overview"
+            : screening
+              ? "AI screening dashboard"
+              : "Employer dashboard"}
+        </h1>
+        {!isAdmin && (
+          <Link className="btn" to="/jobs">
+            Manage jobs →
+          </Link>
+        )}
+      </div>
+      <div className="stats">
+        {Object.entries(stats).map(([k, v]) => (
+          <article className="panel" key={k}>
+            <p>{k}</p>
+            <h1>{v}</h1>
+          </article>
+        ))}
+      </div>
+      <div className="columns">
+        <section className="panel stack">
+          <h2>Application breakdown</h2>
+          {Object.entries(m.counts).map(([k, n]) => (
+            <div className="bar" key={k}>
+              {k}
+              <progress max={apps.length || 1} value={n} />
+              {n}
+            </div>
+          ))}
+        </section>
+        {isAdmin ? (
+          <section className="panel stack">
+            <h2>Manage portal</h2>
+            {["users", "companies", "metadata"].map((k) => (
+              <Link key={k} to={"/" + k}>
+                {k} →
+              </Link>
+            ))}
+          </section>
+        ) : (
+          <aside className="panel stack">
+            <h2>Screening coverage</h2>
+            <div className="ring" style={{ "--pct": m.coverage + "%" }}>
+              <b>{m.coverage}%</b>
+            </div>
+            <p>
+              {m.screened} of {m.active.length} active applications with
+              evidence reports
+            </p>
+            <Link to="/screening">View screening queue →</Link>
+          </aside>
+        )}
+      </div>
+      {!isAdmin && (
+        <>
+          <div className="insight">
+            {m.queue.length} applications awaiting evidence review.{" "}
+            {open.length
+              ? open.reduce((n, j) => n + (j.data.views || 0), 0) +
+                " views across your open roles."
+              : "Create a company and publish a role to begin."}
+          </div>
+          <h2>{screening ? "Needs review" : "Recent applications"}</h2>
+          <Table apps={screening ? m.queue : apps.slice(0, 6)} />
+          {screening ? (
+            <>
+              <h2>Reviewed</h2>
+              <Table
+                apps={apps.filter((a) => reviews.some((r) => r.owner === a.id))}
+              />
+            </>
+          ) : (
+            <div className="columns">
+              <div className="panel stack">
+                <h2>Active jobs</h2>
+                {open.map((j) => (
+                  <Link key={j.id} to={"/jobs/" + j.id}>
+                    {j.data.title} · {j.data.views || 0} views
+                  </Link>
+                ))}
+              </div>
+              <div className="panel stack">
+                <h2>Quick actions</h2>
+                <Link to="/jobs">Post a role</Link>
+                <Link to="/applications">Review applicants</Link>
+                <Link to="/company">Company profile</Link>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

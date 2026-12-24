@@ -57,3 +57,5 @@ The startup script completed on this Mac with an existing Docker volume. The Rea
 - [x] All eight live coaching and job drafting actions passed tests/coach.mjs. Frontend build and search.test.mjs passed. Added image uploads, draft controls, filters, pay slider, sort, sharing and structured skill gaps.
 
 - [x] Resume sections, templates, PDF download, share controls, coaching tools and application fields built. Multi-page PDF and legacy resume tests passed.
+
+- [x] Employer dashboard metrics and empty queues passed insights.test.mjs. React build, PDF and search regression passed.

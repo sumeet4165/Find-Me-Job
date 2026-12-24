@@ -6,43 +6,6 @@ import { usePortal, save, run } from "./store";
 import { admin, roleNames, modes, Field, Fields, Form, AI } from "./shared";
 import { Upload } from "./shared";
 
-function Dashboard() {
-  const { user, applications, jobs, users, companies } = usePortal();
-  const stats =
-    user.role === admin
-      ? { Users: users.length, Companies: companies.length, Jobs: jobs.length }
-      : {
-          "My jobs": jobs.filter((j) => j.owner === user.id).length,
-          Applicants: applications.length,
-          Interviews: applications.filter((a) => a.data.status === "Interview")
-            .length,
-        };
-  return (
-    <>
-      <section className="hero">
-        <div className="rings" />
-        <small>{roleNames[user.role]} workspace</small>
-        <h1>Welcome, {user.fullName.split(" ")[0]}</h1>
-      </section>
-      <div className="grid">
-        {Object.entries(stats).map(([k, v]) => (
-          <div className="panel" key={k}>
-            <small>{k}</small>
-            <h1>{v}</h1>
-          </div>
-        ))}
-      </div>
-      <h2>Recent applications</h2>
-      {applications.slice(0, 8).map((a) => (
-        <div className="panel row spread" key={a.id}>
-          <b>{a.data.title}</b>
-          {a.data.name}
-          <span className="pill">{a.data.status}</span>
-        </div>
-      ))}
-    </>
-  );
-}
 function Company() {
   const { companies, user } = usePortal();
   const company = companies.find((c) => c.owner === user.id);
@@ -315,4 +278,4 @@ function Admin({ kind }) {
   );
 }
 
-export { Dashboard, Company, ManageJobs, Admin };
+export { Company, ManageJobs, Admin };

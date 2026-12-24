@@ -16,8 +16,8 @@ import { seeker, employer, admin } from "./shared";
 import { Auth, Profile } from "./Account";
 import { Jobs, Details } from "./Jobs";
 import { Apply } from "./Candidate";
-import { Applications } from "./Applications";
-import { Dashboard, Company, ManageJobs, Admin } from "./Workspace";
+import { Applications, Dashboard, Alerts } from "./Applications";
+import { Company, ManageJobs, Admin } from "./Workspace";
 import { createRoot } from "react-dom/client";
 import { Provider } from "react-redux";
 import "./style.css";
@@ -35,6 +35,8 @@ const links = {
     "/company": "Company",
     "/jobs": "My jobs",
     "/applications": "Applicants",
+    "/candidates": "Candidates",
+    "/screening": "AI screening",
   },
   [admin]: {
     "/": "Overview",
@@ -53,7 +55,7 @@ function App() {
   const role = user?.role;
   return (
     <>
-      <header>
+      <header className={role === employer || role === admin ? "side" : ""}>
         <nav>
           <Link className="logo" to="/">
             <Layers />
@@ -70,6 +72,7 @@ function App() {
           </div>
           {user ? (
             <>
+              <Alerts />
               <Link className="avatar" to="/profile" title={user.fullName}>
                 {user.profileImage ? (
                   <img src={user.profileImage} alt={user.fullName} />
@@ -138,6 +141,12 @@ function App() {
             {role === employer && (
               <>
                 <Route path="/company" element={<Company />} />
+                <Route path="/applications/:id" element={<Applications />} />
+                <Route
+                  path="/candidates"
+                  element={<Applications directory />}
+                />
+                <Route path="/screening" element={<Dashboard screening />} />
                 <Route path="/jobs" element={<ManageJobs />} />
               </>
             )}
@@ -153,6 +162,18 @@ function App() {
           </Routes>
         )}
       </main>
+      {(!user || role === seeker) && (
+        <footer>
+          <b>FindMeJob</b>
+          <Link to="/">Browse jobs</Link>
+          <Link to={user ? "/resumes" : "/signup"}>
+            {user ? "My resumes" : "Create account"}
+          </Link>
+          <Link to={user ? "/tools" : "/login"}>
+            {user ? "AI tools" : "Sign in"}
+          </Link>
+        </footer>
+      )}
     </>
   );
 }

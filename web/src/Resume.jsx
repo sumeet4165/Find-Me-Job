@@ -415,14 +415,12 @@ export function Tools() {
             job: needsJob ? role?.data : undefined,
             catalog:
               task === "recommend"
-                ? active
-                    .slice(0, 40)
-                    .map(({ id, data: d }) => ({
-                      id,
-                      title: d.title,
-                      skills: d.skills,
-                      location: d.location,
-                    }))
+                ? active.slice(0, 40).map(({ id, data: d }) => ({
+                    id,
+                    title: d.title,
+                    skills: d.skills,
+                    location: d.location,
+                  }))
                 : undefined,
           }}
           set={(s) => set(task === "cover" ? s : JSON.parse(s))}

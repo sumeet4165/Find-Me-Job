@@ -130,6 +130,8 @@ class Applications {
             throw new ResponseStatusException(CONFLICT,"Application is closed");
         var info=input==null?Map.<String,String>of():input;
         String time=status.equals("Interview")?info.getOrDefault("interview",""):"";
+        // The row lock above serializes retries, including clicks from other tabs.
+        if(status.equals(item.text("status")) && time.equals(item.text("interview"))) return item;
         if(!time.isBlank() && !java.time.Instant.parse(time).isAfter(java.time.Instant.now()))
             throw new ResponseStatusException(BAD_REQUEST,"Choose a future interview time");
         var history=new ArrayList<Object>();

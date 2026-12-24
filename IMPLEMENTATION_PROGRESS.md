@@ -77,3 +77,5 @@ The demo informed the UI and features. Candidate percentages show exact skill ov
 - [x] Built the revised portal and exercised three role logins, city selection, filters and job navigation in Chrome across five viewport sizes.
 
 - [x] Verified 16 role pages at seven widths in Chrome and exercised application review, filters, autocomplete and directory searches. Frontend build, search, resume and insights tests passed.
+
+- [x] Built and restarted application service and verified that retrying a scheduled demo interview through the gateway leaves its history unchanged.

@@ -87,11 +87,11 @@ const shortLabels = {
 };
 function App() {
   const { ready, user, error: message } = usePortal();
-  const path = useLocation().pathname;
+  const { pathname: path, search } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "instant" });
     error("");
-  }, [path]);
+  }, [path, search]);
   const role = user?.role;
   useEffect(() => {
     const title =
@@ -147,6 +147,9 @@ function App() {
                 className="icon"
                 aria-label="Log out"
                 onClick={() => {
+                  Object.keys(sessionStorage)
+                    .filter((k) => k.startsWith("letter:"))
+                    .forEach((k) => sessionStorage.removeItem(k));
                   sessionStorage.removeItem("token");
                   location.href = "/";
                 }}

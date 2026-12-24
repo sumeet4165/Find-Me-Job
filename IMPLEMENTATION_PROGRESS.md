@@ -95,3 +95,5 @@ The demo informed the UI and features. Candidate percentages show exact skill ov
 - [x] Gateway and AI Maven package passed. Verified live structured feedback, Redis reuse and a seven-event synthetic cover letter stream over three network chunks.
 
 - [x] Verified live employer draft rendering, local matches and admin metrics. Coach UI tests simulate history writes. Added reduced-motion, Unicode and stream interruption coverage and documented the local setup.
+
+- [x] Verified long synthetic draft, focus mode, restore after clearing, reload and job-specific handoff in Chrome. The layout audit also identified horizontal table scrolling on smaller displays.

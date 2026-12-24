@@ -1,10 +1,11 @@
+import { Builder } from "./Letter";
 import { Coach } from "./Coach";
 import { Suggest } from "./Suggest";
 import { FileInfo } from "./FileInfo";
 import { UploadResume, Document } from "./Documents";
 import React, { useState, useEffect } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Fields, Field, Form, AI, Output } from "./shared";
+import { Fields, Form, AI, Output } from "./shared";
 import { api, save, usePortal, run } from "./store";
 import {
   sections,
@@ -417,6 +418,8 @@ export function Tools() {
         Upload or create a resume to use AI tools
       </Link>
     );
+  if (task === "cover" && active.length)
+    return <Builder resumes={resumes} jobs={active} selected={r} />;
   const needsJob = ["gap", "cover"].includes(task);
   return (
     <section className="stack">
@@ -574,14 +577,6 @@ export function Tools() {
             </article>
           ))}
         </div>
-      )}
-      {out && task === "cover" && typeof out === "string" && (
-        <>
-          <Field label="Cover letter" area value={out} onChange={set} />
-          <button onClick={() => run(() => navigator.clipboard.writeText(out))}>
-            Copy letter
-          </button>
-        </>
       )}
       {out && task === "recommend" && (
         <>

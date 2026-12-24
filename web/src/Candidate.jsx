@@ -1,29 +1,43 @@
-import { FileInfo } from "./FileInfo";
+import { Letter, letterKey, readLetter } from "./Letter";
 import { UploadResume, Document } from "./Documents";
 import React from "react";
 import { useState } from "react";
 import { Link, useNavigate, useParams, Navigate } from "react-router-dom";
-import { Check, Plus } from "lucide-react";
-import { usePortal, save, run } from "./store";
+import { Check } from "lucide-react";
+import { usePortal, save } from "./store";
 import { Fields, Form, AI } from "./shared";
 
 function Apply() {
-  const { resumes, jobs } = usePortal(),
+  const { resumes, jobs, user } = usePortal(),
     { id } = useParams(),
     go = useNavigate();
   const job = jobs.find((j) => j.id == id)?.data;
+  const requested = new URLSearchParams(location.search).get("cv");
+  const first = (
+    resumes.find((r) => r.id == requested) ||
+    resumes.find((r) => r.data.primary) ||
+    resumes[0]
+  )?.id;
+  const keyFor = (rid) => letterKey(user.id, id, rid);
+  const [writing, wait] = useState(false);
   const [step, next] = useState(0),
     [data, set] = useState({
       jobId: Number(id),
-      resumeId: (resumes.find((r) => r.data.primary) || resumes[0])?.id,
+      resumeId: first,
+      cover: readLetter(keyFor(first)),
     });
   const [tips, showTips] = useState("");
+  React.useEffect(() => showTips(""), [data.resumeId]);
   const cv = resumes.find((r) => r.id === data.resumeId)?.data;
   if (!cv)
     return (
       <section className="narrow stack panel">
         <h2>Choose a resume</h2>
-        <UploadResume onUploaded={(r) => set({ ...data, resumeId: r.id })} />
+        <UploadResume
+          onUploaded={(r) =>
+            set({ ...data, resumeId: r.id, cover: readLetter(keyFor(r.id)) })
+          }
+        />
         <Link className="btn" to="/resumes">
           Create a resume in the editor
         </Link>
@@ -31,7 +45,7 @@ function Apply() {
     );
   if (!job) return <Navigate to="/" />;
   return (
-    <section className="narrow">
+    <section className={step === 1 ? "applyLetter" : "narrow"}>
       <small>
         STEP {step + 1} OF 4 · {job.company}
       </small>
@@ -41,7 +55,7 @@ function Apply() {
           <button
             type="button"
             key={name}
-            disabled={i > step}
+            disabled={writing || i > step}
             aria-current={i === step ? "step" : undefined}
             onClick={() => next(i)}
           >
@@ -51,6 +65,7 @@ function Apply() {
         ))}
       </div>
       <Form
+        locked={writing}
         key={step}
         title={
           [
@@ -72,11 +87,16 @@ function Apply() {
             return next(step + 1);
           }
           await save("/applications", data);
+          sessionStorage.removeItem(keyFor(data.resumeId));
           go("/applications");
         }}
       >
         {step === 0 && (
-          <UploadResume onUploaded={(r) => set({ ...data, resumeId: r.id })} />
+          <UploadResume
+            onUploaded={(r) =>
+              set({ ...data, resumeId: r.id, cover: readLetter(keyFor(r.id)) })
+            }
+          />
         )}
         {step === 0 &&
           resumes.map((r) => (
@@ -85,45 +105,27 @@ function Apply() {
               aria-pressed={data.resumeId === r.id}
               key={r.id}
               className={data.resumeId === r.id ? "" : "soft"}
-              onClick={() => set({ ...data, resumeId: r.id })}
+              onClick={() =>
+                set({
+                  ...data,
+                  resumeId: r.id,
+                  cover: readLetter(keyFor(r.id)),
+                })
+              }
             >
               {r.data.name} {data.resumeId === r.id && <Check />}
             </button>
           ))}
         {step === 1 && (
           <>
-            <Fields
-              fields={{ cover: ["Letter", "area"] }}
-              data={data}
-              set={set}
-            />
-            <FileInfo cv={cv} />
-            <AI
+            <Letter
               cv={cv}
-              task="cover"
-              input={{ job, experience: cv.experience, skills: cv.skills }}
-              set={(cover) => set({ ...data, cover })}
-            >
-              Draft letter
-            </AI>
-            <div className="row">
-              <button
-                type="button"
-                className="soft"
-                onClick={() =>
-                  run(() => navigator.clipboard.writeText(data.cover || ""))
-                }
-              >
-                Copy
-              </button>
-              <button
-                type="button"
-                className="quiet"
-                onClick={() => set({ ...data, cover: "" })}
-              >
-                Clear
-              </button>
-            </div>
+              job={job}
+              initial={data.cover}
+              storage={keyFor(data.resumeId)}
+              onEdit={(cover) => set((d) => ({ ...d, cover }))}
+              onBusy={wait}
+            />
             <AI
               cv={cv}
               task="tips"
@@ -154,7 +156,20 @@ function Apply() {
               <b>{cv.name}</b>
             )}
             <p>{cv.contact}</p>
-            <p>{data.cover}</p>
+            <section className="reviewLetter">
+              <h3>Cover letter</h3>
+              <p>{data.cover || "No letter attached"}</p>
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => {
+                  next(1);
+                  window.scrollTo({ top: 0 });
+                }}
+              >
+                Edit letter
+              </button>
+            </section>
             <p>
               Expected salary · {data.expectedSalary || "Flexible"} · Available{" "}
               {data.availableFrom || "by arrangement"}
@@ -163,7 +178,12 @@ function Apply() {
           </>
         )}
         {step > 0 && (
-          <button className="soft" type="button" onClick={() => next(step - 1)}>
+          <button
+            className="soft"
+            disabled={writing}
+            type="button"
+            onClick={() => next(step - 1)}
+          >
             Back
           </button>
         )}

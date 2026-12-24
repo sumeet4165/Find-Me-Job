@@ -100,13 +100,20 @@ function Fields({ fields, data, set }) {
     );
   });
 }
-function Form({ children, submit, title, action = "Save changes" }) {
+function Form({
+  children,
+  submit,
+  title,
+  locked = false,
+  action = "Save changes",
+}) {
   const [busy, setBusy] = useState(false);
   return (
     <form
       className="panel stack"
       onSubmit={(e) => {
         e.preventDefault();
+        if (busy || locked) return;
         setBusy(true);
         run(async () => {
           await submit();
@@ -124,7 +131,7 @@ function Form({ children, submit, title, action = "Save changes" }) {
     >
       {title && <h2>{title}</h2>}
       {children}
-      <button disabled={busy}>
+      <button disabled={busy || locked}>
         {busy ? "Working…" : action}
         <ArrowRight />
       </button>

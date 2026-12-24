@@ -23,21 +23,57 @@ class Resumes {
         return r;
     }
 
+    @GetMapping("/public/{token}")
+    Map<String,Object> shared(@PathVariable UUID token){
+        var item=db.list("resume",null).stream().filter(r->token.toString().equals(r.text("shareId")))
+            .findFirst().orElseThrow(()->new ResponseStatusException(NOT_FOUND));
+        var data=new HashMap<>(item.data());
+        data.remove("shareId");
+        return data;
+    }
+
+    @PutMapping("/{id}/visibility/{visible}")
+    Item visibility(@PathVariable long id,@PathVariable boolean visible){
+        var r=one(id);
+        if(visible) r.data().put("shareId",UUID.randomUUID().toString());
+        else r.data().remove("shareId");
+        return db.update("resume",id,r.data());
+    }
+
     @PostMapping Item create(@RequestBody Map<String,Object> data){
+        data.remove("shareId");
         data.put("primary",mine().isEmpty());
         return db.add("resume",session.user().id(),null,score(data));
     }
 
     @PutMapping("/{id}") Item edit(@PathVariable long id,@RequestBody Map<String,Object> data){
-        data.put("primary",one(id).data().get("primary"));
+        var previous=one(id);
+        data.remove("shareId");
+        if(!previous.text("shareId").isEmpty()) data.put("shareId",previous.text("shareId"));
+        data.put("primary",previous.data().get("primary"));
         return db.update("resume",id,score(data));
     }
 
     private Map<String,Object> score(Map<String,Object> data){
-        validateFields(data,"name contact summary experience education skills projects languages certifications awards primary score");
+        Set<String> sections=Set.of("experience","education","skills","projects","languages","certifications","awards");
+        var flat=new HashMap<>(data);
+        for(String section:sections){
+            if(data.get(section) instanceof List<?> rows){
+                if(rows.size()>80) throw new ResponseStatusException(BAD_REQUEST);
+                for(Object row:rows){
+                    if(!(row instanceof Map<?,?> fields) || fields.size()>8 ||
+                        fields.values().stream().anyMatch(x->!(x instanceof String s) || s.length()>4000))
+                        throw new ResponseStatusException(BAD_REQUEST);
+                }
+                flat.remove(section);
+            }
+        }
+        validateFields(flat,"shareId template fullName phone city website headline name contact summary experience education skills projects languages certifications awards primary score");
         required(data,"name");
         var fields=List.of("name","contact","summary","experience","education","skills","projects","languages","certifications","awards");
-        data.put("score",10*fields.stream().filter(k->!Objects.toString(data.get(k),"").isBlank()).count());
+        data.put("score",10*fields.stream().filter(k->data.get(k) instanceof List<?> rows ?
+            rows.stream().anyMatch(row->((Map<?,?>)row).values().stream().anyMatch(v->!v.toString().isBlank())) :
+            !Objects.toString(data.get(k),"").isBlank()).count());
         return data;
     }
 

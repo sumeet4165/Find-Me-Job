@@ -25,6 +25,7 @@ class BearerFilter extends OncePerRequestFilter {
         String token = request.getHeader("Authorization");
         String path = request.getRequestURI();
         boolean open = "OPTIONS".equals(request.getMethod()) ||
+            ("GET".equals(request.getMethod()) && path.matches("/resumes/public/[0-9a-f-]+")) ||
             ("GET".equals(request.getMethod()) && path.equals("/applications/counts")) ||
             ("POST".equals(request.getMethod()) && path.matches("/jobs/[0-9]+/view")) ||
             path.equals("/auth/login") || path.equals("/auth/signup") ||

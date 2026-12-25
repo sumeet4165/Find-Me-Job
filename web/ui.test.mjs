@@ -21,7 +21,7 @@ try {
     admin: ["/", "/users", "/companies", "/metadata"],
   })) {
     const page = await browser.newPage();
-    page.setDefaultTimeout(5000);
+    page.setDefaultTimeout(process.env.TEST_AZURE === "1" ? 20000 : 5000);
     page.on("pageerror", (e) => {
       throw e;
     });
@@ -69,6 +69,7 @@ try {
       await page.waitForSelector(".listing");
     }
     for (const path of paths) {
+      console.log(role, path);
       if (path !== "/") {
         await page.goto(base + path);
         await page.waitForSelector(".avatar");

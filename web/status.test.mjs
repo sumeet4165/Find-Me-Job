@@ -1,3 +1,4 @@
+import { origin, demoFile } from "./test-target.mjs";
 import { chromium } from "playwright";
 import fs from "node:fs";
 import assert from "node:assert/strict";
@@ -8,7 +9,7 @@ try {
   p.on("pageerror", (err) => {
     throw err;
   });
-  const base = "http://127.0.0.1:5173";
+  const base = origin;
   const email = "employer@demo.findmejob.test";
   const item = {
     id: 999999,
@@ -38,7 +39,7 @@ try {
   await p.fill("[type=email]", email);
   await p.fill(
     "[type=password]",
-    JSON.parse(fs.readFileSync(new URL("../.env.demo", import.meta.url)))[
+    JSON.parse(fs.readFileSync(demoFile))[
       email
     ],
   );

@@ -1,3 +1,4 @@
+import { origin, demoFile } from "./test-target.mjs";
 import { chromium } from "playwright";
 import { jsPDF } from "jspdf";
 import { zipSync, strToU8 } from "fflate";
@@ -37,7 +38,7 @@ const files = [
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const p = await browser.newPage();
-  const base = "http://127.0.0.1:5173";
+  const base = origin;
   const email = "seeker@demo.findmejob.test";
   await p.route("**/api/resumes", (route) =>
     route.fulfill({
@@ -79,7 +80,7 @@ try {
   await p.fill("[type=email]", email);
   await p.fill(
     "[type=password]",
-    JSON.parse(fs.readFileSync(new URL("../.env.demo", import.meta.url)))[
+    JSON.parse(fs.readFileSync(demoFile))[
       email
     ],
   );

@@ -1,9 +1,10 @@
+import { origin, demoFile } from "./test-target.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const base = "http://127.0.0.1:5173";
+const base = origin;
 const passwords = JSON.parse(
-  fs.readFileSync(new URL("../.env.demo", import.meta.url)),
+  fs.readFileSync(demoFile),
 );
 const browser = await chromium.launch({ channel: "chrome" });
 try {

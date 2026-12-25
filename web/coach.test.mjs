@@ -1,8 +1,9 @@
+import { origin, demoFile } from "./test-target.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const base = "http://127.0.0.1:5173/api";
+const base = origin + "/api";
 const passwords = JSON.parse(
-  fs.readFileSync(new URL("../.env.demo", import.meta.url)),
+  fs.readFileSync(demoFile),
 );
 async function login(role) {
   const email = role + "@demo.findmejob.test";

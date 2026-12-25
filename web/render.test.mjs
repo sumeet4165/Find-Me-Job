@@ -1,10 +1,11 @@
+import { origin } from "./test-target.mjs";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import assert from "node:assert/strict";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Provider } from "react-redux";
-const base = "http://127.0.0.1:5173";
+const base = origin;
 process.env.API = base + "/api";
 const { employer, seeker, job, resume } = await import("../tests/domain.mjs");
 const { api } = await import("../tests/auth.mjs");

@@ -26,3 +26,5 @@ api.example.org {
 ## Email
 
 Leave SMTP_HOST=mail, SMTP_PORT=1025, SMTP_AUTH=false and SMTP_TLS=false for local Mailpit on http://localhost:8025. To use an approved external STARTTLS provider, configure SMTP_HOST, SMTP_PORT (usually 587), SMTP_USER, SMTP_PASSWORD, SMTP_TLS=true, SMTP_AUTH=true and an authorized MAIL_FROM in the server environment. Recreate the notification container after changing the environment. Use a separate broker or test environment to avoid sending existing local test events. No public deployment or external delivery was performed.
+
+For a no-card, credit-limited student demo see [Azure for Students](AZURE-STUDENT-DEMO.md).

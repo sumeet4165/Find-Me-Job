@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {setTimeout as pause} from 'node:timers/promises'
 import {api,register} from './auth.mjs'
 assert(process.env.LIVE_AI==='1' && process.env.API,'Set LIVE_AI=1 and API for synthetic checks')
+assert(['https://findmejob-4165.koreacentral.cloudapp.azure.com/api','http://127.0.0.1:5173/api'].includes(process.env.API),'Unexpected demo API origin')
 const vault=JSON.parse(fs.readFileSync(process.env.DEMO_FILE||'.env.demo'))
 async function login(alias){
  const email=alias+'@demo.findmejob.test'

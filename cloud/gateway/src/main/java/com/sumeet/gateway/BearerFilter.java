@@ -14,6 +14,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 class BearerFilter extends OncePerRequestFilter {
     private final JwtParser parser;
+    private final GenerationLimit limit = new GenerationLimit();
 
     BearerFilter(@Value("${JWT_SECRET}") String secret) {
         parser = Jwts.parser().verifyWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8))).build();
@@ -36,7 +37,21 @@ class BearerFilter extends OncePerRequestFilter {
                     response.setStatus(401);
                     return;
                 }
-                parser.parseSignedClaims(token.substring(7));
+                var claims = parser.parseSignedClaims(token.substring(7)).getPayload();
+                if (GenerationLimit.applies(request.getMethod(),request.getRequestURI())) {
+                    if (!(claims.get("userId") instanceof Number uid)) {
+                        response.setStatus(401);
+                        return;
+                    }
+                    int wait = limit.retryAfter(uid.longValue(),java.time.Instant.now().getEpochSecond());
+                    if (wait > 0) {
+                        response.setStatus(429);
+                        response.setHeader("Retry-After",Integer.toString(wait));
+                        response.setContentType("application/json");
+                        response.getWriter().write("{\"message\":\"Too many AI requests. Wait "+wait+" seconds.\"}");
+                        return;
+                    }
+                }
             } catch (JwtException | IllegalArgumentException invalid) {
                 response.setStatus(401);
                 return;

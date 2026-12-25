@@ -180,6 +180,7 @@ services:
       APPLICATIONS: http://application:5002
       PREFERENCES: http://preference:5002
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_ADDITIONAL_KEYS: ${GEMINI_ADDITIONAL_KEYS:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
   notification:
     build: {context: ., args: {MODULE: Services/job-portal-notification-service}}

@@ -27,21 +27,27 @@ class Assistant {
     final ChatClient chat;
     private final Budget budget;
     final String model;
-    private final Client provider;
+    private final List<Client> providers;
     final Catalog catalog;
 
     Assistant(Session session, Catalog catalog, Budget budget, @Value("${GEMINI_API_KEY:}") String key,
+              @Value("${GEMINI_ADDITIONAL_KEYS:}") String extra,
               @Value("${GEMINI_MODEL:gemini-3.1-flash-lite}") String model){
         this.session=session; this.catalog=catalog;
         this.budget=budget;
         this.model=model;
-        provider=key.isBlank()?null:Client.builder().apiKey(key)
-            .httpOptions(com.google.genai.types.HttpOptions.builder().timeout(35000).retryOptions(com.google.genai.types.HttpRetryOptions.builder().attempts(1)).build()).build();
-        chat=provider==null?null:ChatClient.create(GoogleGenAiChatModel.builder()
+        providers=Stream.concat(Stream.of(key),Arrays.stream(extra.split(",")))
+            .map(String::trim).filter(k->!k.isEmpty()).distinct()
+            .map(k->Client.builder().apiKey(k)
+                .httpOptions(com.google.genai.types.HttpOptions.builder().timeout(35000)
+                    .retryOptions(com.google.genai.types.HttpRetryOptions.builder().attempts(1)).build()).build())
+            .toList();
+        var models=providers.stream().map(provider->GoogleGenAiChatModel.builder()
             .genAiClient(provider).options(GoogleGenAiChatOptions.builder().model(model).build())
-            .retryTemplate(new RetryTemplate(RetryPolicy.builder().maxRetries(0).build())).build());
+            .retryTemplate(new RetryTemplate(RetryPolicy.builder().maxRetries(0).build())).build()).toList();
+        chat=models.isEmpty()?null:ChatClient.create(models.size()==1?models.getFirst():new RotatingChatModel(models));
     }
-    @jakarta.annotation.PreDestroy void stop(){if(provider!=null) provider.close();}
+    @jakarta.annotation.PreDestroy void stop(){providers.forEach(Client::close);}
 
     private Map<String,Object> schema(String task){
         var fields=new LinkedHashMap<String,Object>();

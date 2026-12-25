@@ -17,6 +17,8 @@ node scripts/databases.mjs
 POSTGRES_PASSWORD=$(sed -n 's/^POSTGRES_PASSWORD=//p' .env)
 JWT_SECRET=$(sed -n 's/^JWT_SECRET=//p' .env)
 POSTGRES_PASSWORD="$POSTGRES_PASSWORD" JWT_SECRET="$JWT_SECRET" mvn -B package
+# The user-service context test can create users and users_seq as postgres.
+node scripts/databases.mjs
 (cd web && npm ci && npm run build)
 docker compose build
 docker compose up -d

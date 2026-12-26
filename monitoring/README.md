@@ -55,3 +55,12 @@ sudo docker compose -f compose.yaml -f monitoring/compose.eye.yaml config --hash
 ```
 
 The two hashes should match. If SSH times out after a network change, check that the Azure SSH-Mac rule allows the Mac's current public IPv4 as a single /32 on TCP 22. Leave telemetry ports private. Reconnect the tunnel on the Mac and check a new linked trace. Docker metrics alone do not establish that trace export is active.
+
+## Reading business activity
+
+Open Eye → Logs, select the last 5 minutes and search for `Submit job application`.
+Expand a row and open its trace. The service column identifies the emitter. Each activity shows an operation, outcome, HTTP status when available and elapsed milliseconds. Completed means the individual operation finished. A database insert can still be rolled back and SMTP acceptance does not prove inbox delivery.
+
+The shared ActivityLog processor runs only for sampled spans when Eye is enabled. It emits fixed descriptions, trace and span IDs and timings. Keep monitoring/actions.txt in sync with new Java labels. The watcher accepts only recognized labels in the complete format and suppresses routine Eureka endpoint resolution. Warnings and failures retain diagnostic summaries. Older records remain until retention expires. Allow a full polling cycle before reloading a trace.
+
+Run `node monitoring/activity.test.mjs` for offline redaction tests. After a successful synthetic application run `node monitoring/check-logs.mjs TRACE_ID` to check application, database, Kafka and SMTP log correlation without submitting another request.

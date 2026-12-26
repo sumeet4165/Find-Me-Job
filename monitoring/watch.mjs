@@ -38,7 +38,7 @@ end=$(date +%s)
 echo "$end"
 sudo -n docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' $(sudo -n docker ps -q --filter label=com.docker.compose.project=findmejob)
 echo LOGS
-sudo -n docker compose logs --timestamps --no-color --tail 40 --since ${since} --until "$end" ${names.join(' ')}`)
+sudo -n docker compose logs --timestamps --no-color --tail 200 --since ${since} --until "$end" ${names.join(' ')}`)
  const [stats,logs]=raw.split('\nLOGS\n')
  const [end,...lines]=stats.split('\n')
  const timeUnixNano=end+'000000000'
@@ -62,8 +62,12 @@ sudo -n docker compose logs --timestamps --no-color --tail 40 --since ${since} -
   if(!m||!names.includes(m[1])||!Number.isFinite(Date.parse(m[2])))continue
   if(history&&!history.has(m[1]))continue
   if(/resolving eureka endpoints/i.test(m[3]) && !/\b(WARN|ERROR|FATAL)\b/.test(m[3]))continue
+  const entry=record(m[3],m[2])
+  // Discard uninformative INFO lines that contain only a logger name.
+  if(entry.severityNumber===9 && !entry.body.stringValue.includes(' · ') &&
+     (entry.body.stringValue==='Container log' || /^[\w.$]+\.[\w.$]+$/.test(entry.body.stringValue)))continue
   if(!grouped.has(m[1]))grouped.set(m[1],[])
-  grouped.get(m[1]).push(record(m[3],m[2]))
+  grouped.get(m[1]).push(entry)
  }
  const resourceLogs=Array.from(grouped,([name,logRecords])=>({resource:resource(name),scopeLogs:[{logRecords}]}))
  if(resourceLogs.length)await send('logs',{resourceLogs})
@@ -76,14 +80,14 @@ else {
  writeFileSync(pid,String(process.pid))
  process.on('exit',()=>rmSync(pid,{force:true}))
  process.on('SIGTERM',()=>process.exit(0))
- let since=Math.floor(Date.now()/1000)-120
+ let since=Math.floor(Date.now()/1000)-(process.argv.includes("--fresh")?0:120)
  try {
   const missing=new Set()
   for(const name of names){
    const res=await fetch('http://127.0.0.1:8181/api/events?kind=log&minutes=30&service=fmj-'+name,{signal:AbortSignal.timeout(2000)})
    if(res.ok && !(await res.json()).length)missing.add(name)
   }
-  if(missing.size) await collect(Math.floor(Date.now()/1000)-1800,missing)
+  if(missing.size && !process.argv.includes("--fresh")) await collect(Math.floor(Date.now()/1000)-1800,missing)
  }catch{console.error('History unavailable')}
  while(true){
   try{ssh('-O','check',host)}catch{break}

@@ -41,7 +41,7 @@ On your Mac start Eye and run `./monitoring/tunnel.sh start` from FindMeJob. Nod
 
 The reader covers the 17 application and infrastructure containers in compose.yaml. The relay itself is excluded. CPU is Docker CPU percent and can exceed 100 on multiple cores. Running means Docker reported statistics, not that application health checks passed. Missing readings go stale after two minutes.
 
-Log collection is best effort, up to 40 lines per container per poll. Raw output travels over SSH to the Mac. Only structured summaries with severity, logger, exception type, recognized events or HTTP method and status go into Eye. Arbitrary message bodies and URLs are omitted. Quiet services can have empty logs. Where present, MDC trace and span IDs connect log summaries to traces.
+Log collection is best effort, up to 200 lines per container per poll. Raw output travels over SSH to the Mac. Only structured summaries with severity, logger, exception type, recognized events or HTTP method and status go into Eye. Arbitrary message bodies and URLs are omitted. Quiet services can have empty logs. Where present, MDC trace and span IDs connect log summaries to traces.
 
 ## Keeping traces after a VM restart
 
@@ -64,3 +64,7 @@ Expand a row and open its trace. The service column identifies the emitter. Each
 The shared ActivityLog processor runs only for sampled spans when Eye is enabled. It emits fixed descriptions, trace and span IDs and timings. Keep monitoring/actions.txt in sync with new Java labels. The watcher accepts only recognized labels in the complete format and suppresses routine Eureka endpoint resolution. Warnings and failures retain diagnostic summaries. Older records remain until retention expires. Allow a full polling cycle before reloading a trace.
 
 Run `node monitoring/activity.test.mjs` for offline redaction tests. After a successful synthetic application run `node monitoring/check-logs.mjs TRACE_ID` to check application, database, Kafka and SMTP log correlation without submitting another request.
+
+### Reconnect after a network change
+
+From the FindMeJob root run `./monitoring/tunnel.sh status`. A missing control socket means there is no active local SSH master. With Docker, Eye and the Azure VM running, try `./monitoring/tunnel.sh start`. If TCP 22 times out while HTTPS works, compare `curl -4 https://api.ipify.org` with Azure Portal → Network security groups → findmejob-server-nsg → Inbound security rules → SSH-Mac. When the IP has changed, replace just the source address with your current IPv4 followed by /32. Keep TCP 22 and never allow all sources. Save, then restart the tunnel and run the read check in Daily use. A key authentication error requires checking the SSH username and key instead. Never share the private key.

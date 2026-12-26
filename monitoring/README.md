@@ -46,3 +46,11 @@ Logs and JDBC instrumentation are disabled. HTTP attributes may contain URLs and
 ## Roll back
 
 Recreate only instrumented services using the original Compose files, without the overlay. For the standard deployment use `docker compose -f compose.yaml up -d --no-deps --no-build --force-recreate job gateway`. Stop the optional relay with `docker compose -f compose.yaml -f monitoring/compose.eye.yaml stop eye-relay`. Leave the database volumes intact.
+
+## Container monitoring
+
+On your Mac start Eye and run `./monitoring/tunnel.sh start` from FindMeJob. Node 22 reads Docker statistics and logs over the existing SSH connection every 30 seconds plus query time. Open Overview → Containers to select Logs or Metrics. Stop with `./monitoring/tunnel.sh stop`. The reader exits on its next connection check. Run start again after sleep or VM shutdown.
+
+The reader covers the 17 application and infrastructure containers in compose.yaml. The relay itself is excluded. CPU is Docker CPU percent and can exceed 100 on multiple cores. Running means Docker reported statistics, not that application health checks passed. Missing readings go stale after two minutes.
+
+Log collection is best effort, up to 40 lines per container per poll. Raw output travels over SSH to the Mac. Only structured summaries with severity, logger, exception type, recognized events or HTTP method and status go into Eye. Arbitrary message bodies and URLs are omitted. Quiet services can have empty logs. Detailed tracing remains enabled on the gateway and job service only.

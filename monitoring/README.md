@@ -1,56 +1,44 @@
-# FindMeJob to Eye of Agamotto
+# FindMeJob tracing with Eye of Agamotto
 
-Optional Docker Compose overlay. Use the commands from the FindMeJob root. Start with gateway and job only. Recreating either interrupts requests while Spring starts and Eureka registers. Check available RAM first. Leave the standard deployment alone if resources are tight.
+## Daily use
 
-## Mac with Docker Desktop
+1. Start the Azure student VM and wait for the jobs page to respond.
+2. From Eye's repository run `docker compose up -d engine collector`.
+3. From FindMeJob on the Mac run `./monitoring/tunnel.sh start` and then `node monitoring/check.mjs https://findmejob-4165.koreacentral.cloudapp.azure.com`.
+4. Submit an application. In [Eye](http://127.0.0.1:8181) open Traces, select fmj-gateway and search for POST /applications. Expand the entry and click Trace. If needed, copy the X-Trace-Id response header in the browser Network panel. Reopen the trace after a few seconds for the asynchronous notification.
+5. Run `./monitoring/tunnel.sh stop` to disconnect. Deallocate the Azure VM separately to stop VM compute usage.
 
-Start Eye's engine and collector in its repository with `docker compose up -d engine collector`. Leave the sample lab off. In an already configured FindMeJob checkout with its dependencies running, use
+The helper uses your existing SSH key, VM and private Unix socket. No public ingestion port is required. After sleep or shutdown reconnect the tunnel. A dropped connection can lose spans and generate exporter warnings. Disk, compute and network usage still count against the Azure subscription.
+
+## Coverage
+
+The shared tracing module uses the OpenTelemetry Java SDK with a Spring Boot servlet filter. It propagates W3C traceparent through Gateway MVC, the AI streaming proxy, internal Spring RestClient calls and Kafka records. HTTP handlers, selected PostgreSQL operations, application-events publish and processing, AI index messages originating from a traced request and SMTP delivery are timed. Notification delivery is asynchronous. An SMTP success means the configured mail server accepted the message.
+
+Gateway, user, job, company, resume, application, notification, preference, AI, config and registry have instrumentation. A request shows only participating services. Config and registry are control-plane services. PostgreSQL, mail and Kafka are measured from the Java clients. The web frontend has no browser SDK. Async stream response generation, every database query, startup work, scheduled reconciliation and third-party model internals are outside the span coverage.
+
+Root GET /jobs and GET /companies requests and Eureka traffic are sampled at approximately 10%. Eureka registration renewals and health probes are skipped. Other root operations including Apply are sampled in full. Incoming valid W3C sampling decisions are inherited. Each service has a 256-span queue, 64-span batches, gzip and a two-second export timeout. No request bodies, raw SQL, authentication headers or exception messages are attached by the SDK.
+
+## Deployment
+
+Build with the same JDK and database setup as start.sh. Rebuild images from the packaged archives. The default compose.yaml leaves tracing disabled. For the monitored deployment keep the existing environment and production settings and include the monitoring file on every service recreation. On the existing VM prepend sudo to Docker commands.
 
 ```sh
 ./monitoring/install.sh
-EYE_ENDPOINT=http://host.docker.internal:4318 docker compose -f compose.yaml -f monitoring/compose.eye.yaml up -d --no-deps --no-build job gateway
-node monitoring/check.mjs
+docker compose -f compose.yaml -f monitoring/compose.eye.yaml config -q
+docker compose -f compose.yaml -f monitoring/compose.eye.yaml up -d --no-deps eye-relay
+# Repeat one service at a time after building its image. Verify startup and registration between upgrades.
+docker compose -f compose.yaml -f monitoring/compose.eye.yaml up -d --no-deps --no-build application
 ```
 
-Wait for /jobs on port 8080 to return 200 before checking. The check sends a unique trace ID and requires both services to appear in Eye. Open http://127.0.0.1:8181 and select fmj-gateway or fmj-job in Traces. Check Metrics after 30 seconds.
+For Docker Desktop local testing set EYE_ENDPOINT=http://host.docker.internal:4318 in the environment of Compose. To disable tracing, recreate the selected container with just the original Compose file. Keep all database volumes. The SDK is packaged with the app and needs no separately installed agent.
 
-## Azure pilot
+## Verification
 
-Use the deployed checkout with its existing .env and any production Compose overrides. Verify that findmejob-web is the local nginx image, the default network is private, and the SSH user owns the socket directory. Do not expose collector ports publicly. Run install.sh on the VM as the SSH user before mounting the agent. In the VM checkout run
-
-```sh
-./monitoring/install.sh
-export EYE_UID=$(id -u) EYE_GID=$(id -g)
-docker compose -f compose.yaml -f monitoring/compose.eye.yaml up -d --no-deps --no-build eye-relay
-pwd
-```
-
-On the Mac, start Eye as above. The helper targets the existing VM and its checkout at `/home/azureuser/portal`. Use sudo for Docker on this VM. Run only one tunnel at a time. The script unlinks a stale socket before reconnecting.
-
-```sh
-./monitoring/tunnel.sh
-```
-
-The tunnel runs in the background. Check with `./monitoring/tunnel.sh status`. In the VM checkout, recreate job first, wait for registration, then gateway. Retain any existing production overrides.
-
-```sh
-docker compose -f compose.yaml -f monitoring/compose.eye.yaml up -d --no-deps --no-build job
-# After checking job health
-docker compose -f compose.yaml -f monitoring/compose.eye.yaml up -d --no-deps --no-build gateway
-```
-
-On the Mac run `node monitoring/check.mjs https://findmejob-4165.koreacentral.cloudapp.azure.com`. Close the tunnel with `./monitoring/tunnel.sh stop` and check /api/jobs again. Export is asynchronous. Missing connectivity loses telemetry and may generate exporter warnings. No backlog replay is guaranteed. Other services are opt-in by explicitly naming them. Never run the overlay without specifying services on a small VM.
-
-Logs and JDBC instrumentation are disabled. HTTP attributes may contain URLs and queries. Use demo data, avoid sensitive URLs, and review attributes before expanding coverage. The agent adds startup time and memory use. Monitor docker stats. Existing VM and traffic can consume student credits.
-
-## Roll back
-
-Recreate only instrumented services using the original Compose files, without the overlay. For the standard deployment use `docker compose -f compose.yaml up -d --no-deps --no-build --force-recreate job gateway`. Stop the optional relay with `docker compose -f compose.yaml -f monitoring/compose.eye.yaml stop eye-relay`. Leave the database volumes intact.
-
+`TEST_AZURE=1 node monitoring/verify-apply.mjs` is a write test. Use it only with the internal test mailbox. It creates synthetic users, a company, posting, saved job, uploaded PDF, application, note and status update. The posting is returned to Draft in cleanup. Test data and emails remain. No Gemini generation is requested. The verifier checks the trace tree, producer and consumer parentage, and SMTP span. It also verifies AI history and preferences separately.
 ## Container monitoring
 
 On your Mac start Eye and run `./monitoring/tunnel.sh start` from FindMeJob. Node 22 reads Docker statistics and logs over the existing SSH connection every 30 seconds plus query time. Open Overview → Containers to select Logs or Metrics. Stop with `./monitoring/tunnel.sh stop`. The reader exits on its next connection check. Run start again after sleep or VM shutdown.
 
 The reader covers the 17 application and infrastructure containers in compose.yaml. The relay itself is excluded. CPU is Docker CPU percent and can exceed 100 on multiple cores. Running means Docker reported statistics, not that application health checks passed. Missing readings go stale after two minutes.
 
-Log collection is best effort, up to 40 lines per container per poll. Raw output travels over SSH to the Mac. Only structured summaries with severity, logger, exception type, recognized events or HTTP method and status go into Eye. Arbitrary message bodies and URLs are omitted. Quiet services can have empty logs. Detailed tracing remains enabled on the gateway and job service only.
+Log collection is best effort, up to 40 lines per container per poll. Raw output travels over SSH to the Mac. Only structured summaries with severity, logger, exception type, recognized events or HTTP method and status go into Eye. Arbitrary message bodies and URLs are omitted. Quiet services can have empty logs. Where present, MDC trace and span IDs connect log summaries to traces.

@@ -1,22 +1,7 @@
-x-agent: &agent
-  JAVA_TOOL_OPTIONS: -javaagent:/otel/agent.jar
-  OTEL_EXPORTER_OTLP_ENDPOINT: ${EYE_ENDPOINT:-http://eye-relay:4318}
-  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
-  OTEL_EXPORTER_OTLP_TIMEOUT: "2000"
-  OTEL_BSP_MAX_QUEUE_SIZE: "512"
-  OTEL_BSP_MAX_EXPORT_BATCH_SIZE: "128"
-  OTEL_BSP_SCHEDULE_DELAY: "2000"
-  OTEL_METRIC_EXPORT_INTERVAL: "30000"
-  OTEL_LOGS_EXPORTER: none
-  OTEL_INSTRUMENTATION_JDBC_ENABLED: "false"
-  OTEL_INSTRUMENTATION_RUNTIME_TELEMETRY_ENABLED: "true"
-  OTEL_RESOURCE_ATTRIBUTES: service.namespace=findmejob
-x-mount: &mount
-  - type: bind
-    source: ./monitoring/runtime/agent.jar
-    target: /otel/agent.jar
-    read_only: true
-    bind: {create_host_path: false}
+x-eye: &eye
+  EYE_ENABLED: "true"
+  EYE_ENDPOINT: ${EYE_ENDPOINT:-http://eye-relay:4318}
+  LOGGING_PATTERN_LEVEL: "%5p [eye=%X{traceId:-}/%X{spanId:-}]"
 services:
   eye-relay:
     image: findmejob-web
@@ -28,48 +13,47 @@ services:
       - ./monitoring/runtime/socket:/tunnel:ro
     mem_limit: 32m
     restart: unless-stopped
+  config:
+    environment:
+      <<: *eye
+      EYE_SERVICE: fmj-config
+  registry:
+    environment:
+      <<: *eye
+      EYE_SERVICE: fmj-registry
   gateway:
-    volumes: *mount
     environment:
-      <<: *agent
-      OTEL_SERVICE_NAME: fmj-gateway
-  job:
-    volumes: *mount
-    environment:
-      <<: *agent
-      OTEL_SERVICE_NAME: fmj-job
+      <<: *eye
+      EYE_SERVICE: fmj-gateway
   user:
-    volumes: *mount
     environment:
-      <<: *agent
-      OTEL_SERVICE_NAME: fmj-user
+      <<: *eye
+      EYE_SERVICE: fmj-user
+  job:
+    environment:
+      <<: *eye
+      EYE_SERVICE: fmj-job
   company:
-    volumes: *mount
     environment:
-      <<: *agent
-      OTEL_SERVICE_NAME: fmj-company
+      <<: *eye
+      EYE_SERVICE: fmj-company
   resume:
-    volumes: *mount
     environment:
-      <<: *agent
-      OTEL_SERVICE_NAME: fmj-resume
+      <<: *eye
+      EYE_SERVICE: fmj-resume
   application:
-    volumes: *mount
     environment:
-      <<: *agent
-      OTEL_SERVICE_NAME: fmj-application
-  preference:
-    volumes: *mount
-    environment:
-      <<: *agent
-      OTEL_SERVICE_NAME: fmj-preference
-  ai:
-    volumes: *mount
-    environment:
-      <<: *agent
-      OTEL_SERVICE_NAME: fmj-ai
+      <<: *eye
+      EYE_SERVICE: fmj-application
   notification:
-    volumes: *mount
     environment:
-      <<: *agent
-      OTEL_SERVICE_NAME: fmj-notification
+      <<: *eye
+      EYE_SERVICE: fmj-notification
+  preference:
+    environment:
+      <<: *eye
+      EYE_SERVICE: fmj-preference
+  ai:
+    environment:
+      <<: *eye
+      EYE_SERVICE: fmj-ai

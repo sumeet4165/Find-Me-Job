@@ -25,7 +25,8 @@ function record(line,timestamp){
    /renewal threshold/i.test(line)?'Checking renewal threshold':
    /server started/i.test(line)?'Server started':category
  const text=http?http[1]+' HTTP '+http[2]:[logger,exception||event].filter(Boolean).join(' · ')||'Container log'
- return {timeUnixNano:String(BigInt(Date.parse(timestamp))*1000000n),severityText,severityNumber:{INFO:9,WARN:13,ERROR:17}[severityText],body:{stringValue:text}}
+ const ids=line.match(/\[eye=([a-f0-9]{32})\/([a-f0-9]{16})\]/)
+ return {...(ids?{traceId:ids[1],spanId:ids[2]}:{}),timeUnixNano:String(BigInt(Date.parse(timestamp))*1000000n),severityText,severityNumber:{INFO:9,WARN:13,ERROR:17}[severityText],body:{stringValue:text}}
 }
 async function collect(since,history=false){
  const raw=ssh(host,`set -e

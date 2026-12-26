@@ -1,0 +1,75 @@
+x-agent: &agent
+  JAVA_TOOL_OPTIONS: -javaagent:/otel/agent.jar
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${EYE_ENDPOINT:-http://eye-relay:4318}
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_EXPORTER_OTLP_TIMEOUT: "2000"
+  OTEL_BSP_MAX_QUEUE_SIZE: "512"
+  OTEL_BSP_MAX_EXPORT_BATCH_SIZE: "128"
+  OTEL_BSP_SCHEDULE_DELAY: "2000"
+  OTEL_METRIC_EXPORT_INTERVAL: "30000"
+  OTEL_LOGS_EXPORTER: none
+  OTEL_INSTRUMENTATION_JDBC_ENABLED: "false"
+  OTEL_INSTRUMENTATION_RUNTIME_TELEMETRY_ENABLED: "true"
+  OTEL_RESOURCE_ATTRIBUTES: service.namespace=findmejob
+x-mount: &mount
+  - type: bind
+    source: ./monitoring/runtime/agent.jar
+    target: /otel/agent.jar
+    read_only: true
+    bind: {create_host_path: false}
+services:
+  eye-relay:
+    image: findmejob-web
+    pull_policy: never
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    user: "${EYE_UID:-1000}:${EYE_GID:-1000}"
+    volumes:
+      - ./monitoring/relay.conf:/etc/nginx/nginx.conf:ro
+      - ./monitoring/runtime/socket:/tunnel:ro
+    mem_limit: 32m
+    restart: unless-stopped
+  gateway:
+    volumes: *mount
+    environment:
+      <<: *agent
+      OTEL_SERVICE_NAME: fmj-gateway
+  job:
+    volumes: *mount
+    environment:
+      <<: *agent
+      OTEL_SERVICE_NAME: fmj-job
+  user:
+    volumes: *mount
+    environment:
+      <<: *agent
+      OTEL_SERVICE_NAME: fmj-user
+  company:
+    volumes: *mount
+    environment:
+      <<: *agent
+      OTEL_SERVICE_NAME: fmj-company
+  resume:
+    volumes: *mount
+    environment:
+      <<: *agent
+      OTEL_SERVICE_NAME: fmj-resume
+  application:
+    volumes: *mount
+    environment:
+      <<: *agent
+      OTEL_SERVICE_NAME: fmj-application
+  preference:
+    volumes: *mount
+    environment:
+      <<: *agent
+      OTEL_SERVICE_NAME: fmj-preference
+  ai:
+    volumes: *mount
+    environment:
+      <<: *agent
+      OTEL_SERVICE_NAME: fmj-ai
+  notification:
+    volumes: *mount
+    environment:
+      <<: *agent
+      OTEL_SERVICE_NAME: fmj-notification

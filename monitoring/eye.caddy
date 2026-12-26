@@ -1,0 +1,18 @@
+redir /monitoring /monitoring/
+handle_path /monitoring/* {
+    basicauth {
+        observer PASSWORD_HASH
+    }
+    header Cache-Control "no-store"
+    header X-Frame-Options "DENY"
+    @dashboard path / /assets/* /api/health /api/overview /api/incidents /api/events /api/trace/* /api/advisor
+    handle @dashboard {
+      reverse_proxy 127.0.0.1:18181 {
+        header_up -Authorization
+        header_up -Cookie
+      }
+    }
+    handle {
+        respond 404
+    }
+}

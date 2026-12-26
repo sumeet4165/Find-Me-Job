@@ -1,0 +1,13 @@
+[Unit]
+Description=FindMeJob cloud log and metric collector
+After=docker.service findmejob.service
+Requires=docker.service
+[Service]
+User=azureuser
+WorkingDirectory=/home/azureuser
+ExecStart=/usr/local/bin/node /home/azureuser/portal/monitoring/watch.mjs --on-vm --fresh
+Restart=always
+RestartSec=15
+MemoryMax=155M
+[Install]
+WantedBy=multi-user.target

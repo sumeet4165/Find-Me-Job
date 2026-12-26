@@ -4,12 +4,13 @@ import {setTimeout as wait} from 'node:timers/promises'
 import {homedir} from 'node:os'
 import {writeFileSync,rmSync,readFileSync} from 'node:fs'
 const pid=new URL('./runtime/watch.pid',import.meta.url)
-const ssh=(...args)=>execFileSync('ssh',['-S',homedir()+'/.ssh/fmj-eye-control','-o','ProxyCommand=false','-o','BatchMode=yes',...args],{encoding:'utf8',timeout:18000,maxBuffer:4000000,stdio:['ignore','pipe','ignore']})
+const onVm=process.argv.includes("--on-vm")
+const ssh=(...args)=>onVm?execFileSync("/bin/sh",["-c",args[1]],{encoding:"utf8",timeout:25000,maxBuffer:4000000,stdio:["ignore","pipe","ignore"]}):execFileSync('ssh',['-S',homedir()+'/.ssh/fmj-eye-control','-o','ProxyCommand=false','-o','BatchMode=yes',...args],{encoding:'utf8',timeout:18000,maxBuffer:4000000,stdio:['ignore','pipe','ignore']})
 const host='azureuser@52.141.4.148'
 const names='gateway job company user resume application preference notification ai registry config web postgres redis kafka mail vectors'.split(' ')
 const resource=name=>({attributes:[{key:'service.name',value:{stringValue:'fmj-'+name}}]})
 async function send(kind,body){
- const r=await fetch('http://127.0.0.1:4318/v1/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(4000)})
+ const r=await fetch('http://127.0.0.1:'+(onVm?14318:4318)+'/v1/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(4000)})
  if(!r.ok)throw Error('collector '+r.status)
 }
 // Keep structured diagnostics only. URLs, request data and arbitrary messages stay out of DuckDB.
@@ -84,13 +85,13 @@ else {
  try {
   const missing=new Set()
   for(const name of names){
-   const res=await fetch('http://127.0.0.1:8181/api/events?kind=log&minutes=30&service=fmj-'+name,{signal:AbortSignal.timeout(2000)})
+   const res=await fetch('http://127.0.0.1:'+(onVm?18181:8181)+'/api/events?kind=log&minutes=30&service=fmj-'+name,{signal:AbortSignal.timeout(2000)})
    if(res.ok && !(await res.json()).length)missing.add(name)
   }
   if(missing.size && !process.argv.includes("--fresh")) await collect(Math.floor(Date.now()/1000)-1800,missing)
  }catch{console.error('History unavailable')}
  while(true){
-  try{ssh('-O','check',host)}catch{break}
+  if(!onVm)try{ssh('-O','check',host)}catch{break}
   try{since=await collect(since)}catch{console.error(new Date().toISOString(),'Collection unavailable')}
   await wait(30000)
  }

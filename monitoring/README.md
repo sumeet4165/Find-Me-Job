@@ -68,3 +68,11 @@ Run `node monitoring/activity.test.mjs` for offline redaction tests. After a suc
 ### Reconnect after a network change
 
 From the FindMeJob root run `./monitoring/tunnel.sh status`. A missing control socket means there is no active local SSH master. With Docker, Eye and the Azure VM running, try `./monitoring/tunnel.sh start`. If TCP 22 times out while HTTPS works, compare `curl -4 https://api.ipify.org` with Azure Portal → Network security groups → findmejob-server-nsg → Inbound security rules → SSH-Mac. When the IP has changed, replace just the source address with your current IPv4 followed by /32. Keep TCP 22 and never allow all sources. Save, then restart the tunnel and run the read check in Daily use. A key authentication error requires checking the SSH username and key instead. Never share the private key.
+
+## On-demand VM deployment
+
+Open the FindMeJob domain with /monitoring/ appended. Caddy requires the observer login. The random password is stored only on the owner's Mac in ~/.ssh/eye-dashboard.txt. Never commit it. Use a private window and close it after a demo. Only web and query endpoints are proxied. The VM collector and engine bind to loopback on 14318 and 18181.
+
+The VM's monitoring/relay.conf uses cloud-relay.conf. Nginx sends to eye-cloud-collector and optionally mirrors to the Mac socket. Keep this VM configuration when syncing files. The enabled eye-watch systemd service runs watch.mjs --on-vm --fresh in the Azure user's home directory. It reads local Docker reports and needs no SSH connection. The Mac tunnel is optional for the local dashboard only. Cloud traces and the Mac's existing history are separate.
+
+Start findmejob-server in Azure, wait for services to register, then check /api/jobs and the authenticated dashboard. After a long shutdown, allow Caddy time to renew TLS. Stop through Azure and verify Stopped (deallocated) after use. Disk and network resources still consume credit.

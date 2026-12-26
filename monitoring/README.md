@@ -25,13 +25,13 @@ docker compose -f compose.yaml -f monitoring/compose.eye.yaml up -d --no-deps --
 pwd
 ```
 
-On the Mac, start Eye as above. Substitute the VM checkout path printed by pwd. Run only one tunnel at a time. The script unlinks a stale socket before reconnecting.
+On the Mac, start Eye as above. The helper targets the existing VM and its checkout at `/home/azureuser/portal`. Use sudo for Docker on this VM. Run only one tunnel at a time. The script unlinks a stale socket before reconnecting.
 
 ```sh
-EYE_REMOTE_DIR=/absolute/path/on/vm ./monitoring/tunnel.sh
+./monitoring/tunnel.sh
 ```
 
-Keep this terminal open. In the VM checkout, recreate job first, wait for registration, then gateway. Retain any existing production overrides.
+The tunnel runs in the background. Check with `./monitoring/tunnel.sh status`. In the VM checkout, recreate job first, wait for registration, then gateway. Retain any existing production overrides.
 
 ```sh
 docker compose -f compose.yaml -f monitoring/compose.eye.yaml up -d --no-deps --no-build job
@@ -39,7 +39,7 @@ docker compose -f compose.yaml -f monitoring/compose.eye.yaml up -d --no-deps --
 docker compose -f compose.yaml -f monitoring/compose.eye.yaml up -d --no-deps --no-build gateway
 ```
 
-On the Mac run `node monitoring/check.mjs https://findmejob-4165.koreacentral.cloudapp.azure.com`. Close the tunnel with Ctrl+C and check /api/jobs again. Export is asynchronous. Missing connectivity loses telemetry and may generate exporter warnings. No backlog replay is guaranteed. Other services are opt-in by explicitly naming them. Never run the overlay without specifying services on a small VM.
+On the Mac run `node monitoring/check.mjs https://findmejob-4165.koreacentral.cloudapp.azure.com`. Close the tunnel with `./monitoring/tunnel.sh stop` and check /api/jobs again. Export is asynchronous. Missing connectivity loses telemetry and may generate exporter warnings. No backlog replay is guaranteed. Other services are opt-in by explicitly naming them. Never run the overlay without specifying services on a small VM.
 
 Logs and JDBC instrumentation are disabled. HTTP attributes may contain URLs and queries. Use demo data, avoid sensitive URLs, and review attributes before expanding coverage. The agent adds startup time and memory use. Monitor docker stats. Existing VM and traffic can consume student credits.
 

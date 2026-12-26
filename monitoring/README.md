@@ -42,3 +42,16 @@ On your Mac start Eye and run `./monitoring/tunnel.sh start` from FindMeJob. Nod
 The reader covers the 17 application and infrastructure containers in compose.yaml. The relay itself is excluded. CPU is Docker CPU percent and can exceed 100 on multiple cores. Running means Docker reported statistics, not that application health checks passed. Missing readings go stale after two minutes.
 
 Log collection is best effort, up to 40 lines per container per poll. Raw output travels over SSH to the Mac. Only structured summaries with severity, logger, exception type, recognized events or HTTP method and status go into Eye. Arbitrary message bodies and URLs are omitted. Quiet services can have empty logs. Where present, MDC trace and span IDs connect log summaries to traces.
+
+## Keeping traces after a VM restart
+
+The Azure host starts FindMeJob via findmejob.service with plain `docker compose up -d --no-build` in its deployment directory. On this VM only, `compose.override.yaml` links to `monitoring/compose.eye.yaml`. This makes the default Compose command use the same tracing settings as manual deployments. Keep the link when updating that directory. On a fresh VM first confirm there is no other override file and prepare the relay socket directory using monitoring/install.sh. Then run these commands from the VM checkout.
+
+```sh
+ln -s monitoring/compose.eye.yaml compose.override.yaml
+sudo docker compose config -q
+sudo docker compose config --hash gateway
+sudo docker compose -f compose.yaml -f monitoring/compose.eye.yaml config --hash gateway
+```
+
+The two hashes should match. If SSH times out after a network change, check that the Azure SSH-Mac rule allows the Mac's current public IPv4 as a single /32 on TCP 22. Leave telemetry ports private. Reconnect the tunnel on the Mac and check a new linked trace. Docker metrics alone do not establish that trace export is active.

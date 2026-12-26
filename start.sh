@@ -6,7 +6,7 @@ if [ ! -f .env ]; then
    printf 'POSTGRES_PASSWORD=%s\nJWT_SECRET=%s\nGEMINI_API_KEY=\n' "$(openssl rand -hex 24)" "$(openssl rand -hex 32)" > .env)
 fi
 if [ "$(uname)" = Darwin ] && [ -z "${JAVA_HOME:-}" ]; then
-  JAVA_HOME=$(/usr/libexec/java_home -v 21 2>/dev/null || /usr/libexec/java_home -v 22)
+  JAVA_HOME=$(/usr/libexec/java_home -F -v 21 2>/dev/null || /usr/libexec/java_home -F -v 22)
   export JAVA_HOME
 fi
 node scripts/databases.mjs --keys-only

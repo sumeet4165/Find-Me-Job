@@ -36,21 +36,21 @@ class Store {
     }
 
     List<Item> list(String kind, Long owner) {
-        return db.query("select * from records where kind=? and owner_id=coalesce(?,owner_id) order by id desc",
+        return com.sumeet.trace.Flow.db("SELECT "+kind,()->db.query("select * from records where kind=? and owner_id=coalesce(?,owner_id) order by id desc",
             (rs,i) -> new Item(rs.getLong("id"),rs.getLong("owner_id"),rs.getString("created"),
-                json.readValue(rs.getString("body"),Map.class)),kind,owner);
+                json.readValue(rs.getString("body"),Map.class)),kind,owner));
     }
 
     Item get(String kind,long id) {
-        return db.query("select * from records where kind=? and id=?",
+        return com.sumeet.trace.Flow.db("SELECT "+kind,()->db.query("select * from records where kind=? and id=?",
             (rs,i) -> new Item(id,rs.getLong("owner_id"),rs.getString("created"),
                 json.readValue(rs.getString("body"),Map.class)),kind,id)
-            .stream().findFirst().orElseThrow(()->new ResponseStatusException(NOT_FOUND));
+            .stream().findFirst().orElseThrow(()->new ResponseStatusException(NOT_FOUND)));
     }
 
     Item add(String kind,long owner,String ref,Map<String,Object> data) {
-        Long id = db.queryForObject("insert into records(kind,owner_id,ref,body) values (?,?,?,?::jsonb) returning id",
-            Long.class,kind,owner,ref,json.writeValueAsString(data));
+        Long id = com.sumeet.trace.Flow.db("INSERT "+kind,()->db.queryForObject("insert into records(kind,owner_id,ref,body) values (?,?,?,?::jsonb) returning id",
+            Long.class,kind,owner,ref,json.writeValueAsString(data)));
         return get(kind,id);
     }
 
@@ -60,7 +60,7 @@ class Store {
     }
 
     Item update(String kind,long id,Map<String,Object> data) {
-        db.update("update records set body=?::jsonb where kind=? and id=?",json.writeValueAsString(data),kind,id);
+        com.sumeet.trace.Flow.db("UPDATE "+kind,()->db.update("update records set body=?::jsonb where kind=? and id=?",json.writeValueAsString(data),kind,id));
         return get(kind,id);
     }
 

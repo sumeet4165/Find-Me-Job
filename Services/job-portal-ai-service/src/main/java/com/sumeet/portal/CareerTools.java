@@ -13,7 +13,7 @@ public class CareerTools {
     private int remaining=3;
     CareerTools(Catalog catalog,String authorization){
         this.catalog=catalog;
-        http=RestClient.builder().defaultHeader("Authorization",authorization).build();
+        http=RestClient.builder().requestInterceptor(com.sumeet.trace.Flow.client()).defaultHeader("Authorization",authorization).build();
     }
     private List<Item> list(String service,String path){
         String base=System.getenv().getOrDefault(service,"http://localhost:5002");

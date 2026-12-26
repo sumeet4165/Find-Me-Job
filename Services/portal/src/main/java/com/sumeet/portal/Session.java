@@ -19,7 +19,7 @@ class Session {
 
     Session(HttpServletRequest request,@Value("${USERS:http://localhost:5001}") String users) {
         this.users=users;
-        client=RestClient.builder().defaultHeader("Authorization",
+        client=RestClient.builder().requestInterceptor(com.sumeet.trace.Flow.client()).defaultHeader("Authorization",
                 Objects.toString(request.getHeader("Authorization"),"")).build();
     }
 

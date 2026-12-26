@@ -39,7 +39,7 @@ class IndexWorker {
         for(var id:indexed.keySet())catalog.db.update("DELETE FROM job_vectors WHERE id=?",id);
     }
     private void publish(Catalog.Opening j){
-        kafka.send(TOPIC,"job:"+j.id(),"job:"+Assistant.JSON.writeValueAsString(j));
+        com.sumeet.trace.Messaging.send(kafka,TOPIC,"job:"+j.id(),"job:"+Assistant.JSON.writeValueAsString(j));
     }
 
     // Messages for private profiles carry only an opaque key, never the resume or credentials.
@@ -52,13 +52,16 @@ class IndexWorker {
         if(skills.length()>3000)throw new ResponseStatusException(BAD_REQUEST);
         String key=profileKey(uid,skills);
         if(!budget.redis.hasKey(key)&&Boolean.TRUE.equals(budget.redis.opsForValue().setIfAbsent(key+":pending",skills,Duration.ofMinutes(3))))
-            kafka.send(TOPIC,key,key);
+            com.sumeet.trace.Messaging.send(kafka,TOPIC,key,key);
     }
     static String profileKey(long uid,String skills){
         return "profile:"+uid+":"+UUID.nameUUIDFromBytes(skills.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
     @KafkaListener(topics=TOPIC,groupId="local-index-worker-v1")
-    void consume(String event){
+    void consume(org.apache.kafka.clients.consumer.ConsumerRecord<String,String> record){
+        com.sumeet.trace.Messaging.receive(record,this::handleEvent);
+    }
+    private void handleEvent(String event){
         if(event.startsWith("job:")){
             catalog.index(Assistant.JSON.readValue(event.substring(4),Catalog.Opening.class));
             budget.meters.counter("index.jobs").increment();

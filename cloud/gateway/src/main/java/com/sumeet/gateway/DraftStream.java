@@ -24,6 +24,7 @@ class DraftStream {
         upstream.setReadTimeout(41000);
         upstream.setRequestMethod("POST");
         upstream.setDoOutput(true);
+        com.sumeet.trace.Flow.inject(v->upstream.setRequestProperty("traceparent",v));
         upstream.setRequestProperty("Authorization",bearer);
         upstream.setRequestProperty("Content-Type","application/json");
         upstream.setFixedLengthStreamingMode(body.length);

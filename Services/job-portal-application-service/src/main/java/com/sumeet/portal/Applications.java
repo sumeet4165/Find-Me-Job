@@ -178,6 +178,6 @@ class Applications {
     }
 
     private void notifyApplicant(Item item){
-        if(events) kafka.send("application-events",""+item.id(),item.text("email")+"\n"+item.text("status")+"\n"+item.text("title")+" "+item.text("interview"));
+        if(events) com.sumeet.trace.Messaging.send(kafka,"application-events",""+item.id(),item.text("email")+"\n"+item.text("status")+"\n"+item.text("title")+" "+item.text("interview"));
     }
 }

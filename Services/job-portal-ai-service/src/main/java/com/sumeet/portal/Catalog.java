@@ -12,7 +12,7 @@ import static com.sumeet.portal.Store.Item;
 class Catalog {
     final JdbcTemplate db;
     final LocalEmbedding embedding=new LocalEmbedding();
-    private final RestClient http=RestClient.create();
+    private final RestClient http=RestClient.builder().requestInterceptor(com.sumeet.trace.Flow.client()).build();
     private final String jobs,companies;
 
     Catalog(JdbcTemplate db,@Value("${JOBS:http://localhost:5002}")String jobs,

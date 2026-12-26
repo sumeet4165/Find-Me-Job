@@ -23,6 +23,7 @@ public class TraceConfig {
             .setCompression("gzip").setTimeout(Duration.ofSeconds(2)).build();
         var provider=SdkTracerProvider.builder()
             .setResource(Resource.create(Attributes.of(AttributeKey.stringKey("service.name"),service)))
+            .addSpanProcessor(new ActivityLog(service))
             .setSampler(Sampler.parentBased(Sampler.alwaysOn()))
             .addSpanProcessor(BatchSpanProcessor.builder(exporter).setMaxQueueSize(256)
                 .setMaxExportBatchSize(64).setScheduleDelay(Duration.ofSeconds(2)).build()).build();

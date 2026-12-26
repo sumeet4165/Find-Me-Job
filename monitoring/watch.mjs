@@ -1,3 +1,4 @@
+import {activity} from './activity.mjs'
 import {execFileSync} from 'node:child_process'
 import {setTimeout as wait} from 'node:timers/promises'
 import {homedir} from 'node:os'
@@ -13,6 +14,8 @@ async function send(kind,body){
 }
 // Keep structured diagnostics only. URLs, request data and arbitrary messages stay out of DuckDB.
 function record(line,timestamp){
+ const business=activity(line)
+ if(business)return {...business,timeUnixNano:String(BigInt(Date.parse(timestamp))*1000000n)}
  const http=line.match(/"(GET|POST|PATCH|PUT|DELETE|HEAD|OPTIONS) .*? HTTP\/[\d.]+" (\d{3})/)
  const exception=line.match(/\b[A-Za-z0-9]{1,65}(?:Exception|Error)\b/)?.[0]
  const logger=line.match(/\]\s+([\w.$]{2,100})\s+:/)?.[1]
@@ -58,6 +61,7 @@ sudo -n docker compose logs --timestamps --no-color --tail 40 --since ${since} -
   const m=l.match(/^\s*(\w+)-1\s+\| (\S+) (.*)$/)
   if(!m||!names.includes(m[1])||!Number.isFinite(Date.parse(m[2])))continue
   if(history&&!history.has(m[1]))continue
+  if(/resolving eureka endpoints/i.test(m[3]) && !/\b(WARN|ERROR|FATAL)\b/.test(m[3]))continue
   if(!grouped.has(m[1]))grouped.set(m[1],[])
   grouped.get(m[1]).push(record(m[3],m[2]))
  }

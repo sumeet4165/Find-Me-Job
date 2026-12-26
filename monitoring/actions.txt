@@ -1,0 +1,30 @@
+Publish application event to Kafka
+Process application event from Kafka
+Send notification to mail server
+Insert application record
+Insert notification alert
+Sign in
+Read signed-in user
+Browse jobs
+Read job details
+Create job
+Update job
+Read company details
+Read resume
+Fetch resume document
+Upload resume
+Submit job application
+List applications
+Update application status
+Add application note
+Save job
+List saved jobs
+Handle AI request
+Handle company request
+Handle account request
+Handle job request
+Handle application request
+Handle resume request
+Handle preference request
+Handle notification request
+Handle gateway request
